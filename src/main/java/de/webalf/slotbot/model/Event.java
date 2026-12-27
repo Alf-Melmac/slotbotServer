@@ -347,6 +347,36 @@ public class Event extends AbstractSuperIdEntity {
 	}
 
 	/**
+	 * Counts the slots of this event
+	 */
+	public SlotCounts getSlotCounts() {
+		int slotCount = 0;
+		int emptySlotsCount = 0;
+		int emptyReserveSlotsCount = 0;
+		for (Squad squad : getSquadList()) {
+			final boolean reserve = squad.isReserve();
+			for (Slot slot : squad.getSlotList()) {
+				if (!reserve) {
+					slotCount++;
+					if (slot.isEmpty()) {
+						emptySlotsCount++;
+					}
+				} else if (slot.isEmpty()) {
+					emptyReserveSlotsCount++;
+				}
+			}
+		}
+		return new SlotCounts(slotCount, emptySlotsCount, emptyReserveSlotsCount);
+	}
+
+	/**
+	 * @param slotCount              number of slots excluding reserve
+	 * @param emptySlotsCount        number of empty slots excluding reserve. Blocked slots are not empty
+	 * @param emptyReserveSlotsCount number of empty reserve slots
+	 */
+	public record SlotCounts(int slotCount, int emptySlotsCount, int emptyReserveSlotsCount) {}
+
+	/**
 	 * Returns 25% of the slot counts but at least one
 	 *
 	 * @return how big the reserve squad should be

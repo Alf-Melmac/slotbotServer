@@ -124,15 +124,6 @@ public class EventApiController {
 		return EventApiAssembler.toDto(eventApiService.create(event));
 	}
 
-	/*@PutMapping("/{id}")
-	@PreAuthorize(HAS_POTENTIAL_WRITE_PERMISSION)
-	@SecurityRequirement(name = SECURITY_KEY_WRITE)
-	@Resource("/{id}")
-	public EventApiIdDto updateEvent(@PathVariable(value = "id") long eventId, @RequestBody EventApiDto event) {
-		log.trace("updateEvent: {}", event.getName());
-		return EventApiAssembler.toDto(eventApiService.update(eventId, event));
-	}*/
-
 	@DeleteMapping("/{id}")
 	@PreAuthorize(HAS_ADMIN_PERMISSION)
 	@SecurityRequirement(name = SECURITY_KEY_ADMIN)

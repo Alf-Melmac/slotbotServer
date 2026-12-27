@@ -235,6 +235,34 @@ class EventTest {
 		assertFalse(sut.isEmpty());
 	}
 
+	//getSlotCounts
+	@Test
+	void getSlotCountsSeparatesReserve() {
+		final User user = User.builder().id(123456789012345678L).build();
+		final User blocked = User.builder().id(User.DEFAULT_USER_ID).build();
+		final Event sut = buildEventWithSquads(
+				buildSquad("Squad 1", null, user, blocked),
+				buildSquad("Squad 2", null, null),
+				buildSquad(Squad.RESERVE_NAME, null, null, user));
+
+		assertThat(sut.getSlotCounts()).isEqualTo(new Event.SlotCounts(5, 3, 2));
+	}
+
+	@Test
+	void getSlotCountsWithoutSquads() {
+		final Event sut = buildEventWithSquads();
+
+		assertThat(sut.getSlotCounts()).isEqualTo(new Event.SlotCounts(0, 0, 0));
+	}
+
+	private Squad buildSquad(String name, User... slotUsers) {
+		final List<Slot> slots = new ArrayList<>();
+		for (int i = 0; i < slotUsers.length; i++) {
+			slots.add(Slot.builder().number(i + 1).user(slotUsers[i]).build());
+		}
+		return Squad.builder().name(name).slotList(slots).build();
+	}
+
 	private Event buildEventWithOneSlot(Long userId) {
 		return Event.builder()
 				.squadList(new ArrayList<>(

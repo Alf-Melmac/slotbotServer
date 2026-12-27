@@ -53,11 +53,13 @@ public final class EventApiAssembler {
 	}
 
 	public static EventApiIdDto toDto(@NonNull Event event) {
+		final Event.SlotCounts slotCounts = event.getSlotCounts();
 		return EventApiIdDto.builder()
 				.id(event.getId())
 				.hidden(event.isHidden())
 				.name(event.getName())
 				.dateTime(event.getDateTime())
+				.estimatedEndDateTime(event.getEstimatedEndDateTimeAtUtcOffset().toLocalDateTime())
 				.creator(event.getCreator())
 				.eventType(EventTypeApiAssembler.toDto(event.getEventType()))
 				.description(event.getDescription())
@@ -67,6 +69,8 @@ public final class EventApiAssembler {
 				.details(MinimalEventFieldIdAssembler.toDtoList(event.getDetails()))
 				.squadList(SquadApiAssembler.toIdDtoList(event.getSquadList()))
 				.reserveParticipating(event.getReserveParticipating())
+				.slotCount(slotCounts.slotCount())
+				.emptySlotsCount(slotCounts.emptySlotsCount())
 				.build();
 	}
 
