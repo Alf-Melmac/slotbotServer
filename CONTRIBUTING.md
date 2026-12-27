@@ -50,3 +50,50 @@ request but before a merge.
   - Add the bot token, client id and client secret
 - Run the main method in the SlotbotApplication class.
 - Invite the bot to your server with the following link: https://discord.com/oauth2/authorize?client_id=YOUR_CLIENT_ID&permissions=275146435584&scope=bot%20applications.commands
+
+Before opening a pull request, run `./mvnw verify` (the same build as the CI).
+
+### Updating Dependencies
+
+Most dependencies and plugins are managed by the Spring Boot parent (`spring-boot-starter-parent`). Don't set versions
+for them in `pom.xml`; update the parent instead. The release notes of a Spring Boot version list the dependency upgrades
+(Spring Framework, Spring Security, Hibernate, Jackson, ...). For a new minor or major version, also read the
+[release notes in the Spring Boot wiki](https://github.com/spring-projects/spring-boot/wiki).
+
+Every other dependency or plugin has a version property in `<properties>` with a comment above it that links to its
+release notes. Keep that link working and add one for every new property. Only stable releases are used. List the
+available updates with:
+
+```bash
+./mvnw versions:display-parent-updates versions:display-property-updates -Dmaven.version.ignore='(?i).*-(alpha|beta|m|rc|cr|snapshot)[.-]?\d*'
+```
+
+Java follows the newest LTS version: `maven.compiler.release` in `pom.xml` and `java-version` in
+`.github/workflows/maven.yml`. The CI picks up the newest release of that version on its own.
+
+```bash
+curl -fsSL https://api.adoptium.net/v3/info/available_releases | jq .most_recent_lts
+```
+
+Maven runs through the Maven Wrapper (`mvnw`), which pins the Maven version and the checksums of its download in
+`.mvn/wrapper/maven-wrapper.properties`. Both follow their newest stable release:
+
+```bash
+curl -fsSL https://repo.maven.apache.org/maven2/org/apache/maven/apache-maven/maven-metadata.xml | grep -oE '<version>[0-9.]+</version>' | grep -oE '[0-9.]+' | sort -V | tail -1
+curl -fsSL https://repo.maven.apache.org/maven2/org/apache/maven/wrapper/maven-wrapper/maven-metadata.xml | grep -oE '<version>[0-9.]+</version>' | grep -oE '[0-9.]+' | sort -V | tail -1
+```
+
+Update both with the `wrapper` goal, which also regenerates `mvnw` and `mvnw.cmd` and removes the old checksums. Then
+`lockdown` records the checksums of the new distribution:
+
+```bash
+./mvnw org.apache.maven.plugins:maven-wrapper-plugin:<wrapper-version>:wrapper -Dtype=only-script -Dmaven=<maven-version>
+./mvnw org.apache.maven.plugins:maven-wrapper-plugin:<wrapper-version>:lockdown
+```
+
+GitHub Actions in `.github/workflows` are pinned to the commit of a release, with the version in a comment behind it.
+Resolve the commit of the latest release with:
+
+```bash
+gh api "repos/<repo>/commits/$(gh api 'repos/<repo>/releases/latest' -q .tag_name)" -q .sha
+```
