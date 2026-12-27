@@ -23,6 +23,8 @@ import static de.webalf.slotbot.configuration.springdoc.TagNames.SLOTS;
 import static de.webalf.slotbot.constant.Urls.API;
 import static de.webalf.slotbot.util.ConstraintConstants.TEXT;
 import static de.webalf.slotbot.util.permissions.ApiPermissionHelper.HAS_POTENTIAL_WRITE_PERMISSION;
+import static org.springframework.http.MediaType.APPLICATION_JSON_VALUE;
+import static org.springframework.http.MediaType.TEXT_PLAIN_VALUE;
 
 /**
  * @author Alf
@@ -37,7 +39,7 @@ import static de.webalf.slotbot.util.permissions.ApiPermissionHelper.HAS_POTENTI
 public class SlottingApiController {
 	private final EventApiService eventApiService;
 
-	@PostMapping
+	@PostMapping(consumes = TEXT_PLAIN_VALUE, produces = APPLICATION_JSON_VALUE)
 	@PreAuthorize(HAS_POTENTIAL_WRITE_PERMISSION)
 	@Operation(summary = "Slot or unslot a user in an event",
 			responses = {
@@ -93,7 +95,7 @@ public class SlottingApiController {
 		return EventApiAssembler.toDto(eventApiService.unslot(eventId, slotNumber));
 	}
 
-	@PostMapping("/block")
+	@PostMapping(value = "/block", consumes = TEXT_PLAIN_VALUE, produces = APPLICATION_JSON_VALUE)
 	@PreAuthorize(HAS_POTENTIAL_WRITE_PERMISSION)
 	@Operation(summary = "Block a slot in an event",
 			description = "Blocks a slot from being slotted. If a block already exists, it can be used to overwrite the displayed text. If none is specified, the default is \"Gesperrt\".",

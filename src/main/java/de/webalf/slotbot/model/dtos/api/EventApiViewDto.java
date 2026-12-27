@@ -1,6 +1,7 @@
 package de.webalf.slotbot.model.dtos.api;
 
 import de.webalf.slotbot.model.dtos.AbstractIdEntityDto;
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
@@ -28,6 +29,7 @@ public class EventApiViewDto extends AbstractIdEntityDto {
 	String name;
 
 	@NotNull
+	@Schema(description = "Date and time in UTC")
 	LocalDateTime dateTime;
 
 	List<SquadApiViewDto> squadList;

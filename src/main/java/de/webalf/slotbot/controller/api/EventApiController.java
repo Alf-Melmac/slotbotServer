@@ -29,6 +29,7 @@ import static de.webalf.slotbot.constant.Urls.API;
 import static de.webalf.slotbot.util.DateUtils.atEndOfDay;
 import static de.webalf.slotbot.util.permissions.ApiPermissionHelper.HAS_ADMIN_PERMISSION;
 import static de.webalf.slotbot.util.permissions.ApiPermissionHelper.HAS_POTENTIAL_READ_PUBLIC_PERMISSION;
+import static org.springframework.http.MediaType.APPLICATION_JSON_VALUE;
 
 /**
  * @author Alf
@@ -42,7 +43,7 @@ import static de.webalf.slotbot.util.permissions.ApiPermissionHelper.HAS_POTENTI
 public class EventApiController {
 	private final EventApiService eventApiService;
 
-	@GetMapping("/{id}")
+	@GetMapping(value = "/{id}", produces = APPLICATION_JSON_VALUE)
 	@PreAuthorize(HAS_POTENTIAL_READ_PUBLIC_PERMISSION)
 	@SecurityRequirement(name = SECURITY_KEY_READ_PUBLIC)
 	@SecurityRequirement(name = SECURITY_KEY_READ)
@@ -52,7 +53,7 @@ public class EventApiController {
 		return EventApiAssembler.toDto(eventApiService.findById(eventId));
 	}
 
-	@GetMapping
+	@GetMapping(produces = APPLICATION_JSON_VALUE)
 	@PreAuthorize(HAS_POTENTIAL_READ_PUBLIC_PERMISSION)
 	@Operation(summary = "All events between two dates",
 			description = "Search for events in a specific time frame of up to 30 days.",
@@ -78,13 +79,13 @@ public class EventApiController {
 			})
 	@SecurityRequirement(name = SECURITY_KEY_READ_PUBLIC)
 	@SecurityRequirement(name = SECURITY_KEY_READ)
-	public List<EventApiIdDto> getEvents(@RequestParam("start") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) @Schema(format = "yyyy-MM-dd", description = "Starting with the date in UTC including the date") LocalDate start,
-	                                     @RequestParam("end") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) @Schema(format = "yyyy-MM-dd", description = "Ending with the date in UTC including the date") LocalDate end) {
+	public List<EventApiIdDto> getEvents(@RequestParam("start") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) @Schema(description = "Starting with the date in UTC including the date") LocalDate start,
+	                                     @RequestParam("end") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) @Schema(description = "Ending with the date in UTC including the date") LocalDate end) {
 		log.trace("getEvents: {} - {}", start, end);
 		return EventApiAssembler.toDtoList(eventApiService.findAllBetween(start.atStartOfDay(), atEndOfDay(end)));
 	}
 
-	@PostMapping
+	@PostMapping(consumes = APPLICATION_JSON_VALUE, produces = APPLICATION_JSON_VALUE)
 	@PreAuthorize("T(de.webalf.slotbot.util.permissions.ApiPermissionChecker).assertApiWriteAccess()")
 	@Operation(summary = "Create an event",
 			responses = {

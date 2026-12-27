@@ -3,7 +3,7 @@ package de.webalf.slotbot.configuration.springdoc;
 import de.webalf.slotbot.configuration.authentication.api.TokenAuthFilter;
 import de.webalf.slotbot.exception.ExceptionResponse;
 import de.webalf.slotbot.model.annotations.springdoc.Resource;
-import de.webalf.slotbot.model.authentication.ApiTokenType;
+import io.swagger.v3.core.util.Json;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.models.Components;
 import io.swagger.v3.oas.models.OpenAPI;
@@ -16,10 +16,13 @@ import io.swagger.v3.oas.models.responses.ApiResponse;
 import io.swagger.v3.oas.models.security.SecurityScheme;
 import lombok.RequiredArgsConstructor;
 import org.springdoc.core.customizers.OperationCustomizer;
+import org.springdoc.core.customizers.PropertyCustomizer;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.web.bind.annotation.RequestMapping;
+
+import java.time.LocalDateTime;
 
 import static io.swagger.v3.oas.models.security.SecurityScheme.In.HEADER;
 import static org.springframework.http.MediaType.APPLICATION_JSON_VALUE;
@@ -38,12 +41,11 @@ public class OpenApiConfig {
 
 	private final TokenAuthFilter tokenAuthFilter;
 
-	private static final String API_AUTH_TOKEN_START = "API Auth Token (";
-	private static final String END = ")";
-	public static final String SECURITY_KEY_READ_PUBLIC = API_AUTH_TOKEN_START + ApiTokenType.TypeRoleNames.READ_PUBLIC + END;
-	public static final String SECURITY_KEY_READ = API_AUTH_TOKEN_START + ApiTokenType.TypeRoleNames.READ + END;
-	public static final String SECURITY_KEY_WRITE = API_AUTH_TOKEN_START + ApiTokenType.TypeRoleNames.WRITE + END;
-	public static final String SECURITY_KEY_ADMIN = API_AUTH_TOKEN_START + ApiTokenType.TypeRoleNames.ADMIN + END;
+	//These static strings are needed for the SecurityRequirement annotation. They must be synchronous to the ApiTokenType enum
+	public static final String SECURITY_KEY_READ_PUBLIC = "READ_PUBLIC";
+	public static final String SECURITY_KEY_READ = "READ";
+	public static final String SECURITY_KEY_WRITE = "WRITE";
+	public static final String SECURITY_KEY_ADMIN = "ADMIN";
 
 	@Bean
 	OpenAPI api() {
@@ -61,11 +63,35 @@ public class OpenApiConfig {
 								.url("https://github.com/Alf-Melmac/slotbotServer/blob/master/LICENSE"))
 				)
 				.components(new Components()
-						.addSecuritySchemes(SECURITY_KEY_READ_PUBLIC, new SecurityScheme().name(authTokenName).type(SecurityScheme.Type.APIKEY).in(HEADER))
-						.addSecuritySchemes(SECURITY_KEY_READ, new SecurityScheme().name(authTokenName).type(SecurityScheme.Type.APIKEY).in(HEADER))
-						.addSecuritySchemes(SECURITY_KEY_WRITE, new SecurityScheme().name(authTokenName).type(SecurityScheme.Type.APIKEY).in(HEADER))
-						.addSecuritySchemes(SECURITY_KEY_ADMIN, new SecurityScheme().name(authTokenName).type(SecurityScheme.Type.APIKEY).in(HEADER)))
+						.addSecuritySchemes(SECURITY_KEY_READ_PUBLIC, apiKeySecurityScheme(authTokenName, SECURITY_KEY_READ_PUBLIC))
+						.addSecuritySchemes(SECURITY_KEY_READ, apiKeySecurityScheme(authTokenName, SECURITY_KEY_READ))
+						.addSecuritySchemes(SECURITY_KEY_WRITE, apiKeySecurityScheme(authTokenName, SECURITY_KEY_WRITE))
+						.addSecuritySchemes(SECURITY_KEY_ADMIN, apiKeySecurityScheme(authTokenName, SECURITY_KEY_ADMIN)))
 				;
+	}
+
+	private static SecurityScheme apiKeySecurityScheme(String authTokenName, String tokenType) {
+		return new SecurityScheme()
+				.type(SecurityScheme.Type.APIKEY)
+				.in(HEADER)
+				.name(authTokenName)
+				.description("API Auth Token (" + tokenType + ")");
+	}
+
+	/**
+	 * {@link LocalDateTime} values are serialized without an offset. The OpenAPI format {@code date-time} (RFC 3339) requires one,
+	 * so document them as {@code date-time-local} instead.
+	 *
+	 * @see <a href="https://spec.openapis.org/registry/format/date-time-local">date-time-local</a>
+	 */
+	@Bean
+	PropertyCustomizer localDateTimeFormatCustomizer() {
+		return (property, type) -> {
+			if (Json.mapper().constructType(type.getType()).getRawClass() == LocalDateTime.class) {
+				property.setFormat("date-time-local");
+			}
+			return property;
+		};
 	}
 
 	@Bean

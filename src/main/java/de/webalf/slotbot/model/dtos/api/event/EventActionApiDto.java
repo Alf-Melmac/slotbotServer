@@ -27,7 +27,7 @@ public abstract class EventActionApiDto {
 	String name;
 
 	@NotNull
-	@Schema(example = "2023-06-14T19:00")
+	@Schema(examples = "2023-06-14T19:00", description = "Date and time in UTC")
 	LocalDateTime dateTime;
 
 	@NotBlank
@@ -47,7 +47,7 @@ public abstract class EventActionApiDto {
 
 	@Size(max = URL)
 	@Pattern(regexp = URL_PATTERN)
-	@Schema(example = "https://example.net/example.png")
+	@Schema(examples = "https://example.net/example.png")
 	String pictureUrl;
 
 	Boolean reserveParticipating;

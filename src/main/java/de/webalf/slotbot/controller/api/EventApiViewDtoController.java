@@ -17,6 +17,7 @@ import org.springframework.web.bind.annotation.RestController;
 import static de.webalf.slotbot.configuration.springdoc.OpenApiConfig.SECURITY_KEY_READ_PUBLIC;
 import static de.webalf.slotbot.constant.Urls.UNSTABLE;
 import static de.webalf.slotbot.util.permissions.ApiPermissionHelper.HAS_POTENTIAL_READ_PUBLIC_PERMISSION;
+import static org.springframework.http.MediaType.APPLICATION_JSON_VALUE;
 
 /**
  * @author Alf
@@ -32,7 +33,7 @@ public class EventApiViewDtoController {
 	private final EventApiService eventService;
 	private final EventApiViewAssembler eventApiAssembler;
 
-	@GetMapping("/{id}")
+	@GetMapping(value = "/{id}", produces = APPLICATION_JSON_VALUE)
 	@PreAuthorize(HAS_POTENTIAL_READ_PUBLIC_PERMISSION)
 	public EventApiViewDto getEventView(@PathVariable(value = "id") long eventId) {
 		log.trace("getEventView: {}", eventId);
