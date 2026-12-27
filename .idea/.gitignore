@@ -15,6 +15,7 @@
 
 /compiler.xml
 /misc.xml
+/modules.xml
 
 #Sonarlint
 sonarlint-state.xml
