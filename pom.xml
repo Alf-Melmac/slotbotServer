@@ -252,6 +252,8 @@
 				<version>${maven-release-plugin.version}</version>
 				<configuration>
 					<tagNameFormat>v@{project.version}</tagNameFormat>
+					<!--No remote Maven repository (distributionManagement) exists, so don't deploy on release:perform-->
+					<goals>install</goals>
 				</configuration>
 			</plugin>
 
