@@ -15,8 +15,9 @@ import java.util.stream.Collectors;
  */
 @EqualsAndHashCode(callSuper = true)
 @Entity
-@Table(name = "discord_user",
-		uniqueConstraints = {@UniqueConstraint(columnNames = {"id"}), @UniqueConstraint(columnNames = {"user_steam_id"})})
+@Table(name = "discord_user", uniqueConstraints = {
+		@UniqueConstraint(columnNames = {"id"}),
+		@UniqueConstraint(columnNames = {"user_steam_id"}, name = "steam_id_unique")})
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 @Getter
 @Setter

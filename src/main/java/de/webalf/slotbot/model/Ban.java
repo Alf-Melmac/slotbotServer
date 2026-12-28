@@ -21,7 +21,8 @@ import static de.webalf.slotbot.util.ConstraintConstants.REASON_DB;
  * @since 13.10.24
  */
 @Entity
-@Table(name = "ban", uniqueConstraints = {@UniqueConstraint(columnNames = {"id"}),
+@Table(name = "ban", uniqueConstraints = {
+		@UniqueConstraint(columnNames = {"id"}),
 		@UniqueConstraint(columnNames = {"ban_user", "ban_guild"}, name = "user_guild_unique")})
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
