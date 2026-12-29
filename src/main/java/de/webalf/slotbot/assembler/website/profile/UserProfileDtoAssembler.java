@@ -10,7 +10,7 @@ import de.webalf.slotbot.model.external.discord.DiscordUser;
 import de.webalf.slotbot.service.EventService;
 import de.webalf.slotbot.service.GuildUsersService;
 import de.webalf.slotbot.service.SlotService;
-import de.webalf.slotbot.service.UserUpdateService;
+import de.webalf.slotbot.service.UserService;
 import de.webalf.slotbot.service.external.DiscordBotService;
 import de.webalf.slotbot.util.DateUtils;
 import lombok.RequiredArgsConstructor;
@@ -30,17 +30,18 @@ import static java.time.temporal.ChronoUnit.DAYS;
 public class UserProfileDtoAssembler {
 	private final DiscordBotService discordBotService;
 	private final GuildUsersService guildUsersService;
-	private final UserUpdateService userService;
+	private final UserService userService;
 	private final SlotService slotService;
 	private final EventService eventService;
 
 	public UserProfileDto toDto(long userId) {
-		final DiscordUser discordUser = discordBotService.getUser(userId);
+		final User user = userService.findExisting(userId);
+		final DiscordUser discordUser = discordBotService.getUser(user.getDiscordId());
+		//TODO Use user details of the user model
 		if (discordUser == null) {
-			throw new ResourceNotFoundException("Unknown discord user " + userId);
+			throw new ResourceNotFoundException("Unknown discord user of user " + userId);
 		}
 
-		final User user = userService.find(userId);
 		final boolean ownProfile = isLoggedInUser(userId);
 
 		final Optional<Event> lastEvent = eventService.findLastEvent(user);
@@ -53,7 +54,7 @@ public class UserProfileDtoAssembler {
 					.build();
 		}
 		return UserProfileDto.builder()
-				.user(DiscordUserAssembler.toDto(discordUser))
+				.user(DiscordUserAssembler.toDto(user, discordUser))
 				.roles(String.join(", ", guildUsersService.getApplicationRoles(userId)))
 				.participatedEventsCount(slotService.countByUserBeforeToday(user))
 				.lastEvent(lastEventInfo)

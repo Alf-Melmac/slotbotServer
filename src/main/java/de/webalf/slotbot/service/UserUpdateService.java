@@ -5,8 +5,6 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import static de.webalf.slotbot.util.permissions.PermissionHelper.getLoggedInUserId;
-
 /**
  * @author Alf
  * @since 19.11.2021
@@ -15,11 +13,11 @@ import static de.webalf.slotbot.util.permissions.PermissionHelper.getLoggedInUse
 @Transactional
 @RequiredArgsConstructor
 public class UserUpdateService {
-	private final UserServiceImpl userService;
+	private final UserService userService;
 	private final EventCalendarService eventCalendarService;
 
 	public Long updateSteamId(Long steamId) {
-		final User user = find(getLoggedInUserId());
+		final User user = userService.getLoggedIn();
 
 		user.setSteamId64(steamId);
 
@@ -27,15 +25,11 @@ public class UserUpdateService {
 	}
 
 	public User updateSettings(boolean externalCalendarIntegrationActive) {
-		final User user = find(getLoggedInUserId());
+		final User user = userService.getLoggedIn();
 
 		user.setExternalCalendarIntegrationActive(externalCalendarIntegrationActive);
 		eventCalendarService.rebuildCalendar(user);
 
 		return user;
-	}
-
-	public User find(long id) {
-		return userService.find(id);
 	}
 }

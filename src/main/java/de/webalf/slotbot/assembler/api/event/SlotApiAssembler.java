@@ -27,8 +27,7 @@ final class SlotApiAssembler {
 	private final GuildService guildService;
 
 	private Slot fromDto(@NonNull SlotApiDto dto) {
-		final String userId = dto.getUserId();
-		final User user = StringUtils.isNotEmpty(userId) ? userService.find(Long.parseLong(userId)) : null;
+		final User user = findUser(dto.getUserId());
 		return Slot.builder()
 				.name(dto.getName().trim())
 				.number(dto.getNumber())
@@ -36,6 +35,21 @@ final class SlotApiAssembler {
 				.user(user)
 				.replacementText(user != null && user.isDefaultUser() ? dto.getReplacementText() : null)
 				.build();
+	}
+
+	/**
+	 * Finds the user with the given id
+	 *
+	 * @param userId id of the user
+	 * @return user or {@code null} if no id is given
+	 */
+	private User findUser(String userId) {
+		if (StringUtils.isEmpty(userId)) {
+			return null;
+		}
+		final long id = Long.parseLong(userId);
+		//The api call may be the first time a slot gets blocked. Ensure default user is created correctly
+		return id == User.DEFAULT_USER_ID ? userService.getDefaultUser() : userService.findExisting(id);
 	}
 
 	List<Slot> fromDtoList(Iterable<? extends SlotApiDto> dtos) {

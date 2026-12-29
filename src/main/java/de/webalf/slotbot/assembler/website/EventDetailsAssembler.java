@@ -13,7 +13,6 @@ import de.webalf.slotbot.model.dtos.website.EventDetailsDto;
 import de.webalf.slotbot.model.dtos.website.EventDetailsSlotDto;
 import de.webalf.slotbot.model.dtos.website.EventDetailsSquadDto;
 import de.webalf.slotbot.service.SlotService;
-import de.webalf.slotbot.service.external.DiscordBotService;
 import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -28,7 +27,7 @@ import java.util.stream.StreamSupport;
 @Component
 @RequiredArgsConstructor
 public class EventDetailsAssembler {
-	private final DiscordBotService discordBotService;
+	private final DiscordUserAssembler discordUserAssembler;
 	private final EventFieldReferencelessAssembler eventFieldReferencelessAssembler;
 	private final SlotService slotService;
 
@@ -82,7 +81,7 @@ public class EventDetailsAssembler {
 			if (user.isDefaultUser()) {
 				text = slot.getReplacementTextOrDefault();
 			} else {
-				text = discordBotService.getName(user.getId(), slot.getSquad().getEvent().getOwnerGuild().getDiscordId());
+				text = discordUserAssembler.getName(user, slot.getSquad().getEvent().getOwnerGuild());
 			}
 		}
 

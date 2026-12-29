@@ -8,12 +8,12 @@ import de.webalf.slotbot.model.*;
 import de.webalf.slotbot.model.event.InterestedWithoutSlotEvent;
 import de.webalf.slotbot.model.event.SlotUserChangedEvent;
 import de.webalf.slotbot.service.EventService;
-import de.webalf.slotbot.service.bot.BotService;
 import de.webalf.slotbot.util.DateUtils;
 import de.webalf.slotbot.util.bot.DirectMessageHelper;
+import de.webalf.slotbot.util.bot.MentionUtils;
 import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
-import net.dv8tion.jda.api.JDA;
+import lombok.extern.slf4j.Slf4j;
 import net.dv8tion.jda.api.components.buttons.Button;
 import net.dv8tion.jda.api.entities.channel.middleman.GuildChannel;
 import org.springframework.context.ApplicationEventPublisher;
@@ -27,8 +27,6 @@ import java.util.Locale;
 import static de.webalf.slotbot.service.bot.command.event.Swap.SWAP_ACCEPT;
 import static de.webalf.slotbot.service.bot.command.event.Swap.SWAP_DECLINE;
 import static de.webalf.slotbot.util.bot.ButtonUtils.buildButtonId;
-import static de.webalf.slotbot.util.bot.DirectMessageHelper.editDmAndRemoveComponents;
-import static de.webalf.slotbot.util.bot.DirectMessageHelper.sendDm;
 
 /**
  * @author Alf
@@ -36,11 +34,11 @@ import static de.webalf.slotbot.util.bot.DirectMessageHelper.sendDm;
  */
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class EventSlottingBotListener {
 	private final DirectMessageHelper directMessageHelper;
 	private final MessageSource messageSource;
 	private final EventService eventService;
-	private final BotService botService;
 	private final SwapRequestService swapRequestService;
 	private final ApplicationEventPublisher eventPublisher;
 
@@ -87,16 +85,31 @@ public class EventSlottingBotListener {
 	@EventListener
 	@Async
 	public void swapRequestCreated(@NonNull SwapRequestCreatedEvent swapRequest) {
-		final JDA jda = botService.getJda();
-		final net.dv8tion.jda.api.entities.User foreign = jda.retrieveUserById(swapRequest.foreign().getId()).complete();
-		final net.dv8tion.jda.api.entities.User requester = jda.retrieveUserById(swapRequest.requester().getId()).complete();
+		final Long foreignDiscordId = swapRequest.foreign().getDiscordId();
+		final Long requesterDiscordId = swapRequest.requester().getDiscordId();
+		final Locale locale = swapRequest.event().getOwnerGuildLocale();
 		final Slot requesterSlot = swapRequest.requesterSlot();
 		final Slot foreignSlot = swapRequest.foreignSlot();
-		final Locale locale = swapRequest.event().getOwnerGuildLocale();
-		sendDm(
-				foreign,
+		final SwapRequestDeclinedEvent undeliverableEvent = SwapRequestDeclinedEvent.builder()
+				.swapRequestId(swapRequest.swapRequestId())
+				.requesterDiscordUserId(requesterDiscordId)
+				.foreignDiscordUserId(foreignDiscordId)
+				.locale(locale)
+				.build();
+		if (foreignDiscordId == null || requesterDiscordId == null) {
+			log.debug("Declining swap request {}, not both users can be reached via Discord", swapRequest.swapRequestId());
+			directMessageHelper.sendDmToRecipient(swapRequest.requester(), messageSource.getMessage("event.swapRequest.unreachable", new String[]{
+					Integer.toString(foreignSlot.getNumber()),
+					foreignSlot.getName(),
+					swapRequest.event().getName()
+			}, locale));
+			eventPublisher.publishEvent(undeliverableEvent);
+			return;
+		}
+		directMessageHelper.sendDmToRecipient(
+				foreignDiscordId,
 				messageSource.getMessage("event.swapRequest", new String[]{
-						requester.getAsMention(),
+						MentionUtils.getUserAsMention(requesterDiscordId),
 						Integer.toString(requesterSlot.getNumber()),
 						requesterSlot.getName(),
 						swapRequest.event().getName(),
@@ -105,13 +118,8 @@ public class EventSlottingBotListener {
 				}, locale),
 				dmMessage -> swapRequestService.addMessageId(swapRequest.swapRequestId(), dmMessage.getIdLong()),
 				_ -> {
-					sendDm(requester, messageSource.getMessage("event.swapRequest.error", new String[]{foreign.getAsMention()}, locale));
-					eventPublisher.publishEvent(SwapRequestDeclinedEvent.builder()
-							.swapRequestId(swapRequest.swapRequestId())
-							.requesterUserId(swapRequest.requester().getId())
-							.foreignUserId(swapRequest.foreign().getId())
-							.locale(locale)
-							.build());
+					directMessageHelper.sendDmToRecipient(requesterDiscordId, messageSource.getMessage("event.swapRequest.error", new String[]{MentionUtils.getUserAsMention(foreignDiscordId)}, locale));
+					eventPublisher.publishEvent(undeliverableEvent);
 				},
 				Button.success(buildButtonId(SWAP_ACCEPT, Long.toString(swapRequest.swapRequestId())), messageSource.getMessage("accept", null, locale)),
 				Button.danger(buildButtonId(SWAP_DECLINE, Long.toString(swapRequest.swapRequestId())), messageSource.getMessage("decline", null, locale))
@@ -121,18 +129,25 @@ public class EventSlottingBotListener {
 	@EventListener
 	@Async
 	public void swapRequestAccepted(@NonNull SwapRequestAcceptedEvent acceptedEvent) {
-		directMessageHelper.deleteDmOfRecipient(acceptedEvent.requestedUserId(), acceptedEvent.messageId());
+		final Long requestedDiscordUserId = acceptedEvent.requestedDiscordUserId();
+		if (requestedDiscordUserId == null) { //Without discord id no DM was sent
+			return;
+		}
+		directMessageHelper.deleteDmOfRecipient(requestedDiscordUserId, acceptedEvent.messageId());
 	}
 
 	@EventListener
 	@Async
 	public void swapRequestDeclined(@NonNull SwapRequestDeclinedEvent declinedEvent) {
-		if (declinedEvent.messageId() != null) {
-			final net.dv8tion.jda.api.entities.User requester = botService.getJda().retrieveUserById(declinedEvent.requesterUserId()).complete();
-			final net.dv8tion.jda.api.entities.User foreign = botService.getJda().retrieveUserById(declinedEvent.foreignUserId()).complete();
-			editDmAndRemoveComponents(foreign, declinedEvent.messageId(), messageSource.getMessage("bot.button.swap.declined.decliner", new String[]{requester.getAsMention()}, declinedEvent.locale()));
-			sendDm(requester, messageSource.getMessage("bot.button.swap.declined.requester", new String[]{foreign.getAsMention()}, declinedEvent.locale()));
+		final Long messageId = declinedEvent.messageId();
+		final Long requesterDiscordUserId = declinedEvent.requesterDiscordUserId();
+		final Long foreignDiscordUserId = declinedEvent.foreignDiscordUserId();
+		if (messageId == null || requesterDiscordUserId == null || foreignDiscordUserId == null) {
+			return;
 		}
+		directMessageHelper.editDmOfRecipientAndRemoveComponents(foreignDiscordUserId, messageId,
+				messageSource.getMessage("bot.button.swap.declined.decliner", new String[]{MentionUtils.getUserAsMention(requesterDiscordUserId)}, declinedEvent.locale()));
+		directMessageHelper.sendDmToRecipient(requesterDiscordUserId, messageSource.getMessage("bot.button.swap.declined.requester", new String[]{MentionUtils.getUserAsMention(foreignDiscordUserId)}, declinedEvent.locale()));
 	}
 
 	@EventListener
@@ -142,7 +157,7 @@ public class EventSlottingBotListener {
 		final Event event = discordInformation.getEvent();
 		final Locale guildLocale = event.getOwnerGuildLocale();
 
-		directMessageHelper.sendDmToRecipient(interestedEvent.userId(),
+		directMessageHelper.sendDmToRecipient(interestedEvent.discordUserId(),
 				messageSource.getMessage("scheduledEvent.interestedWithoutSlot", new String[]{event.getName()}, guildLocale),
 				Button.link(
 						GuildChannel.JUMP_URL.formatted(discordInformation.getGuild().getDiscordId(), discordInformation.getChannel()),

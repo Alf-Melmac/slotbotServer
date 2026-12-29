@@ -27,8 +27,6 @@ public class SlotDto extends AbstractIdEntityDto {
 
 	private final GuildDto reservedFor;
 
-	private UserDto user;
-
 	@Size(max = TEXT)
 	private final String replacementText;
 }

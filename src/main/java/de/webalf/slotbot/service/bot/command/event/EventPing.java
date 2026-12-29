@@ -5,13 +5,13 @@ import de.webalf.slotbot.model.bot.TranslatableOptionData;
 import de.webalf.slotbot.service.bot.EventBotService;
 import de.webalf.slotbot.service.bot.command.DiscordSlashCommand;
 import de.webalf.slotbot.util.bot.DiscordLocaleHelper;
+import de.webalf.slotbot.util.bot.MentionUtils;
 import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import net.dv8tion.jda.api.Permission;
 import net.dv8tion.jda.api.components.buttons.Button;
 import net.dv8tion.jda.api.entities.Message;
-import net.dv8tion.jda.api.entities.User;
 import net.dv8tion.jda.api.entities.channel.unions.MessageChannelUnion;
 import net.dv8tion.jda.api.events.interaction.command.SlashCommandInteractionEvent;
 import net.dv8tion.jda.api.interactions.commands.OptionType;
@@ -53,8 +53,8 @@ public class EventPing implements DiscordSlashCommand {
 			return;
 		}
 
-		final String mentions = eventBotService.findAllParticipants(eventChannel.getIdLong()).stream()
-				.map(userId -> User.fromId(userId).getAsMention())
+		final String mentions = eventBotService.findAllParticipantDiscordIds(eventChannel.getIdLong()).stream()
+				.map(MentionUtils::getUserAsMention)
 				.collect(Collectors.joining(" "));
 
 		final String message = getStringOption(event, OPTION_MESSAGE);

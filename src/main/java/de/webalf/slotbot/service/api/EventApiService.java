@@ -4,10 +4,11 @@ import de.webalf.slotbot.assembler.api.event.EventApiAssembler;
 import de.webalf.slotbot.exception.BusinessRuntimeException;
 import de.webalf.slotbot.model.Event;
 import de.webalf.slotbot.model.Guild;
+import de.webalf.slotbot.model.User;
 import de.webalf.slotbot.model.dtos.api.event.creation.EventApiDto;
 import de.webalf.slotbot.service.EventService;
+import de.webalf.slotbot.service.UserService;
 import de.webalf.slotbot.util.EventUtils;
-import de.webalf.slotbot.util.bot.MentionUtils;
 import de.webalf.slotbot.util.permissions.ApiPermissionChecker;
 import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
@@ -35,6 +36,7 @@ public class EventApiService {
 	private final EventApiAssembler eventApiAssembler;
 	private final MessageSource messageSource;
 	private final GuildApiService guildApiService;
+	private final UserService userService;
 
 	/**
 	 * In addition to {@link EventService#findById(long)}, the API access rights for the event are checked
@@ -74,13 +76,30 @@ public class EventApiService {
 		final Event event = eventService.findById(eventId);
 		ApiPermissionChecker.assertApiWriteAccess(event);
 
-		if (!MentionUtils.isSnowflake(userId)) {
-			throw BusinessRuntimeException.builder()
-					.title(messageSource.getMessage("api.userId.error", null, event.getOwnerGuildLocale()))
-					.build();
-		}
 		//FIXME the api isn't yet able to use the SlottableException
-		return eventService.slot(event, slotNumber, Long.parseLong(userId));
+		return eventService.slot(event, slotNumber, userService.findExisting(parseUserId(userId, event)));
+	}
+
+	/**
+	 * Parses the given user id
+	 *
+	 * @param userId to parse
+	 * @param event  event the user id is used for, provides the language of the error message
+	 * @return user id
+	 * @throws BusinessRuntimeException if the given id is not a number or the id of the default user
+	 */
+	private long parseUserId(String userId, @NonNull Event event) {
+		try {
+			final long parsedUserId = Long.parseLong(userId);
+			if (parsedUserId != User.DEFAULT_USER_ID) { //Otherwise use #blockSlot
+				return parsedUserId;
+			}
+		} catch (NumberFormatException _) {
+			//Handled like the default user
+		}
+		throw BusinessRuntimeException.builder()
+				.title(messageSource.getMessage("api.userId.error", null, event.getOwnerGuildLocale()))
+				.build();
 	}
 
 	public Event blockSlot(long eventId, int slotNumber, String replacementText) {

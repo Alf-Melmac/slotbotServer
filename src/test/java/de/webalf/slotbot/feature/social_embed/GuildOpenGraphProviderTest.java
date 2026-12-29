@@ -3,7 +3,7 @@ package de.webalf.slotbot.feature.social_embed;
 import de.webalf.slotbot.feature.social_embed.model.OpenGraph;
 import de.webalf.slotbot.model.Guild;
 import de.webalf.slotbot.model.enums.Language;
-import de.webalf.slotbot.repository.GuildRepository;
+import de.webalf.slotbot.service.GuildService;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
@@ -25,7 +25,7 @@ class GuildOpenGraphProviderTest {
 	private static final long GUILD_ID = 1L;
 
 	@Mock
-	private GuildRepository guildRepository;
+	private GuildService guildService;
 
 	@InjectMocks
 	private GuildOpenGraphProvider sut;
@@ -33,7 +33,7 @@ class GuildOpenGraphProviderTest {
 	@ParameterizedTest
 	@EnumSource(Language.class)
 	void localeHasLanguageTerritoryFormat(Language language) {
-		when(guildRepository.findById(GUILD_ID)).thenReturn(Optional.of(Guild.builder().id(GUILD_ID).language(language).build()));
+		when(guildService.find(GUILD_ID)).thenReturn(Optional.of(Guild.builder().id(GUILD_ID).language(language).build()));
 
 		assertThat(sut.resolve(GUILD_ID))
 				.map(OpenGraph::locale)

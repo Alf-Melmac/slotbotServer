@@ -1,5 +1,6 @@
 package de.webalf.slotbot.util.bot;
 
+import de.webalf.slotbot.model.User;
 import de.webalf.slotbot.service.bot.BotService;
 import jakarta.validation.constraints.NotBlank;
 import lombok.NonNull;
@@ -9,7 +10,6 @@ import net.dv8tion.jda.api.JDA;
 import net.dv8tion.jda.api.components.actionrow.ActionRow;
 import net.dv8tion.jda.api.components.actionrow.ActionRowChildComponent;
 import net.dv8tion.jda.api.entities.Message;
-import net.dv8tion.jda.api.entities.User;
 import net.dv8tion.jda.api.entities.channel.concrete.PrivateChannel;
 import net.dv8tion.jda.api.exceptions.ErrorResponseException;
 import net.dv8tion.jda.api.requests.RestAction;
@@ -36,47 +36,42 @@ public class DirectMessageHelper {
 	private final BotService botService;
 
 	/**
-	 * Sends the given message to the given user
+	 * Sends the given message to the given user. Users without a discord id can't be reached and are skipped
 	 *
 	 * @param user        to send private message to
 	 * @param messageText text to send
 	 */
-	public void sendDmToRecipient(@NonNull de.webalf.slotbot.model.User user, @NotBlank String messageText) {
-		sendDmToRecipient(user.getId(), messageText);
+	public void sendDmToRecipient(@NonNull User user, @NotBlank String messageText) {
+		final Long discordUserId = user.getDiscordId();
+		if (discordUserId == null) {
+			log.debug("Not sending DM to user {}, they have no discord id", user.getId());
+			return;
+		}
+		sendDmToRecipient(discordUserId, messageText);
 	}
 
 	/**
 	 * Sends the given message to the given user
 	 *
-	 * @param userId      to send private message to
-	 * @param messageText text to send
-	 * @param components  components to add to the message in a single action row
+	 * @param discordUserId discord id of the user to send private message to
+	 * @param messageText   text to send
+	 * @param components    components to add to the message in a single action row
 	 */
-	public void sendDmToRecipient(long userId, @NotBlank String messageText, ActionRowChildComponent... components) {
-		inPrivateChannel(userId, channel -> channel.sendMessage(buildMessage(messageText, components)));
+	public void sendDmToRecipient(long discordUserId, @NotBlank String messageText, ActionRowChildComponent... components) {
+		inPrivateChannel(discordUserId, channel -> channel.sendMessage(buildMessage(messageText, components)));
 	}
 
 	/**
 	 * Sends the given message to the given user
 	 *
-	 * @param user        to send private message to
-	 * @param messageText text to send
+	 * @param discordUserId discord id of the user to send private message to
+	 * @param messageText   text to send
+	 * @param success       action to execute on success
+	 * @param failure       action to execute on failure, also if the private channel can't be opened
+	 * @param components    components to add to the message in a single action row
 	 */
-	public static void sendDm(@NonNull User user, @NotBlank String messageText) {
-		sendDm(user, messageText, null, null);
-	}
-
-	/**
-	 * Sends the given message to the given user
-	 *
-	 * @param user        to send private message to
-	 * @param messageText text to send
-	 * @param success     action to execute on success
-	 * @param failure     action to execute on failure
-	 * @param components  components to add to the message in a single action row
-	 */
-	public static void sendDm(@NonNull User user, @NotBlank String messageText, Consumer<Message> success, Consumer<? super Throwable> failure, ActionRowChildComponent... components) {
-		inPrivateChannel(user, channel -> channel.sendMessage(buildMessage(messageText, components)), success, failure);
+	public void sendDmToRecipient(long discordUserId, @NotBlank String messageText, Consumer<Message> success, Consumer<? super Throwable> failure, ActionRowChildComponent... components) {
+		inPrivateChannel(discordUserId, channel -> channel.sendMessage(buildMessage(messageText, components)), success, failure);
 	}
 
 	/**
@@ -97,12 +92,12 @@ public class DirectMessageHelper {
 	/**
 	 * Edits the given message in the private channel of the given user. Replaces the message and removes all components.
 	 *
-	 * @param user        to edit private message of
-	 * @param messageId   id of the message to edit
-	 * @param messageText new text content
+	 * @param discordUserId discord id of the recipient
+	 * @param messageId     id of the message to edit
+	 * @param messageText   new text content
 	 */
-	public static void editDmAndRemoveComponents(@NonNull User user, long messageId, @NotBlank String messageText) {
-		inPrivateChannel(user, channel -> channel
+	public void editDmOfRecipientAndRemoveComponents(long discordUserId, long messageId, @NotBlank String messageText) {
+		inPrivateChannel(discordUserId, channel -> channel
 				.editMessageComponentsById(messageId)
 				.flatMap(message -> message.editMessage(messageText)));
 	}
@@ -110,42 +105,47 @@ public class DirectMessageHelper {
 	/**
 	 * Removes the given message from the private channel of the given user
 	 *
-	 * @param userId    id of the recipient
-	 * @param messageId id of the message to delete
+	 * @param discordUserId discord id of the recipient
+	 * @param messageId     id of the message to delete
 	 */
-	public void deleteDmOfRecipient(long userId, long messageId) {
-		inPrivateChannel(userId, channel -> channel.deleteMessageById(messageId));
+	public void deleteDmOfRecipient(long discordUserId, long messageId) {
+		inPrivateChannel(discordUserId, channel -> channel.deleteMessageById(messageId));
 	}
 
 	/**
 	 * Executes the given action in the private channel of the given user
 	 *
-	 * @param userId id of the recipient
-	 * @param action action to execute in the private channel
+	 * @param discordUserId discord id of the recipient
+	 * @param action        action to execute in the private channel
 	 */
-	private <T> void inPrivateChannel(long userId, Function<PrivateChannel, RestAction<T>> action) {
+	private <T> void inPrivateChannel(long discordUserId, Function<PrivateChannel, RestAction<T>> action) {
+		inPrivateChannel(discordUserId, action, null, null);
+	}
+
+	/**
+	 * Executes the given action in the private channel of the given user
+	 *
+	 * @param discordUserId discord id of the recipient
+	 * @param action        action to execute in the private channel
+	 * @param success       action to execute on success
+	 * @param failure       action to execute on failure, also if the private channel can't be opened
+	 */
+	private <T> void inPrivateChannel(long discordUserId, Function<PrivateChannel, RestAction<T>> action, Consumer<T> success, Consumer<? super Throwable> failure) {
 		final JDA jda = botService.getJda();
-		if (jda.getSelfUser().getId().equals(Long.toString(userId))) {
+		if (jda.getSelfUser().getId().equals(Long.toString(discordUserId))) {
 			return; //Don't open a private channel with the bot
 		}
-		jda.retrieveUserById(userId).queue(user -> inPrivateChannel(user, action));
-	}
-
-	private static <T> void inPrivateChannel(@NonNull User user, Function<PrivateChannel, RestAction<T>> action) {
-		inPrivateChannel(user, action, null, null);
-	}
-
-	private static <T> void inPrivateChannel(@NonNull User user, Function<PrivateChannel, RestAction<T>> action, Consumer<T> success, Consumer<? super Throwable> failure) {
-		user.openPrivateChannel()
+		final Consumer<? super Throwable> onFailure = failure != null ? failure : fail -> dmFailure(discordUserId, fail);
+		jda.openPrivateChannelById(discordUserId)
 				.flatMap(action)
-				.queue(success, failure != null ? failure : fail -> dmFailure(user.getIdLong(), fail));
+				.queue(success, onFailure);
 	}
 
-	private static void dmFailure(long userId, Throwable fail) {
+	private static void dmFailure(long discordUserId, Throwable fail) {
 		if (fail instanceof ErrorResponseException ex && ex.getErrorResponse() == CANNOT_SEND_TO_USER) {
-			log.warn("Couldn't send DM to {}. Probably the user prevents receiving messages from the bot.", userId);
+			log.warn("Couldn't send DM to {}. Probably the user prevents receiving messages from the bot.", discordUserId);
 		} else {
-			log.warn("Couldn't send DM to {}", userId, fail);
+			log.warn("Couldn't send DM to {}", discordUserId, fail);
 		}
 	}
 }

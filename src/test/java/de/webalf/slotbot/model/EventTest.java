@@ -2,7 +2,6 @@ package de.webalf.slotbot.model;
 
 import de.webalf.slotbot.exception.BusinessRuntimeException;
 import de.webalf.slotbot.feature.notifications.EventNotificationService;
-import de.webalf.slotbot.util.bot.MentionUtils;
 import lombok.NonNull;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -220,10 +219,7 @@ class EventTest {
 
 	@Test
 	void isEmptyDetectsSlottedUser() {
-		final long DISCORD_USER = 123456789012345678L;
-		assertTrue(MentionUtils.isSnowflake(Long.toString(DISCORD_USER)));
-
-		final Event sut = buildEventWithOneSlot(DISCORD_USER);
+		final Event sut = buildEventWithOneSlot(1234L);
 
 		assertFalse(sut.isEmpty());
 	}

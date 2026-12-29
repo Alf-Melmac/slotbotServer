@@ -24,6 +24,6 @@ public class ActionLogController {
 	@GetMapping("/events/{eventId}")
 	@PreAuthorize("@permissionChecker.hasEventManagePermissionForEvent(#eventId)")
 	public List<ActionLogDto> getEventLogs(@PathVariable(value = "eventId") long eventId) {
-		return actionLogAssembler.toDtoList(actionLogService.getActionLogsByObjectId(eventId));
+		return actionLogAssembler.toDtoList(actionLogService.getEventActionLogs(eventId));
 	}
 }

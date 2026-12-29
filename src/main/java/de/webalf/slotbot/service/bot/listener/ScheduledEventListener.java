@@ -28,20 +28,20 @@ public class ScheduledEventListener extends ListenerAdapter {
 
 	@Override
 	public void onScheduledEventUserAdd(@NonNull ScheduledEventUserAddEvent event) {
-		final long userId = event.getUserIdLong();
+		final long discordUserId = event.getUserIdLong();
 		final long scheduledEventId = event.getScheduledEvent().getIdLong();
-		log.trace("User {} interested to event {}", userId, scheduledEventId);
+		log.trace("User {} interested to event {}", discordUserId, scheduledEventId);
 
-		eventBotService.interested(scheduledEventId, userId);
+		eventBotService.interested(scheduledEventId, discordUserId);
 	}
 
 	@Override
 	public void onScheduledEventUserRemove(@NonNull ScheduledEventUserRemoveEvent event) {
-		final long userId = event.getUserIdLong();
+		final long discordUserId = event.getUserIdLong();
 		final long scheduledEventId = event.getScheduledEvent().getIdLong();
-		log.trace("User {} no longer interested in event {}", userId, scheduledEventId);
+		log.trace("User {} no longer interested in event {}", discordUserId, scheduledEventId);
 
-		eventBotService.interestRemoved(scheduledEventId, userId);
+		eventBotService.interestRemoved(scheduledEventId, discordUserId);
 	}
 
 	@Override

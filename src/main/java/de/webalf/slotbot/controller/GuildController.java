@@ -20,7 +20,6 @@ import de.webalf.slotbot.util.StringUtils;
 import de.webalf.slotbot.util.permissions.Role;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -34,7 +33,6 @@ import java.util.stream.Collectors;
 
 import static de.webalf.slotbot.constant.AuthorizationCheckValues.IS_AUTHENTICATED;
 import static de.webalf.slotbot.util.StringUtils.trimAndNullify;
-import static de.webalf.slotbot.util.permissions.PermissionHelper.getLoggedInUserId;
 import static org.springframework.http.MediaType.TEXT_PLAIN_VALUE;
 
 /**
@@ -44,7 +42,6 @@ import static org.springframework.http.MediaType.TEXT_PLAIN_VALUE;
 @RestController
 @RequestMapping("/guilds")
 @RequiredArgsConstructor
-@Slf4j
 public class GuildController {
 	private final GuildService guildService;
 	private final GuildDiscordService guildDiscordService;
@@ -64,7 +61,7 @@ public class GuildController {
 	@PreAuthorize(IS_AUTHENTICATED)
 	public GuildDetailsDto createGuild(@Valid @RequestBody GuildCreateDto createDto) {
 		//noinspection DataFlowIssue Frontend doesn't allow empty groupIdentifier
-		return GuildDetailsAssembler.toDto(guildUsersService.createGuildWithAdmin(trimAndNullify(createDto.groupIdentifier()), getLoggedInUserId()));
+		return GuildDetailsAssembler.toDto(guildUsersService.createGuildWithAdmin(trimAndNullify(createDto.groupIdentifier())));
 	}
 
 	@GetMapping("/categorised")

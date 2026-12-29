@@ -6,18 +6,17 @@ import de.webalf.slotbot.feature.notifications.NotificationSettingsService;
 import de.webalf.slotbot.model.User;
 import de.webalf.slotbot.model.dtos.website.profile.UserOwnProfileDto;
 import de.webalf.slotbot.model.dtos.website.profile.UserProfileDto;
+import de.webalf.slotbot.service.UserService;
 import de.webalf.slotbot.service.UserUpdateService;
 import de.webalf.slotbot.util.EventCalendarUtil;
 import de.webalf.slotbot.util.LongUtils;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import static de.webalf.slotbot.feature.notifications.NotificationSettingAssembler.toReferencelessDtoList;
 import static de.webalf.slotbot.util.permissions.ApplicationRole.HAS_ROLE_EVERYONE;
-import static de.webalf.slotbot.util.permissions.PermissionHelper.getLoggedInUserId;
 import static org.springframework.hateoas.server.mvc.WebMvcLinkBuilder.linkTo;
 import static org.springframework.hateoas.server.mvc.WebMvcLinkBuilder.methodOn;
 
@@ -28,10 +27,10 @@ import static org.springframework.hateoas.server.mvc.WebMvcLinkBuilder.methodOn;
 @RestController
 @RequestMapping("/user")
 @RequiredArgsConstructor
-@Slf4j
 public class UserController {
 	private final UserProfileDtoAssembler userProfileDtoAssembler;
-	private final UserUpdateService userService;
+	private final UserService userService;
+	private final UserUpdateService userUpdateService;
 	private final NotificationSettingsService notificationSettingsService;
 
 	@GetMapping("{userId}")
@@ -42,26 +41,26 @@ public class UserController {
 	@GetMapping("/own")
 	@PreAuthorize(HAS_ROLE_EVERYONE)
 	public UserOwnProfileDto getOwnProfileInfo() {
-		User user = userService.find(getLoggedInUserId());
+		User user = userService.getLoggedIn();
 
 		return UserOwnProfileDto.builder()
 				.steamId64(LongUtils.toString(user.getSteamId64()))
 				.notificationSettings(toReferencelessDtoList(notificationSettingsService.findSettings(user)))
 				.externalCalendarIntegrationActive(user.isExternalCalendarIntegrationActive())
-				.icsCalendarUrl(linkTo(methodOn(FileWebController.class).getCalendar(EventCalendarUtil.getCalendarName(user.getId()))).toUri().toString())
+				.icsCalendarUrl(linkTo(methodOn(FileWebController.class).getCalendar(EventCalendarUtil.getUserCalendarName(user.getId()))).toUri().toString())
 				.build();
 	}
 
 	@PutMapping(value = {"/steamid/", "/steamid/{steamId}"})
 	@PreAuthorize(HAS_ROLE_EVERYONE)
 	public Long updateSteamId(@PathVariable(name = "steamId", required = false) Long steamId) {
-		return userService.updateSteamId(steamId);
+		return userUpdateService.updateSteamId(steamId);
 	}
 
 	@PutMapping("/externalcalendar/{integrationActive}")
 	@PreAuthorize(HAS_ROLE_EVERYONE)
 	public ResponseEntity<Void> updateExternalCalendarIntegration(@PathVariable(name = "integrationActive") boolean integrationActive) {
-		userService.updateSettings(integrationActive);
+		userUpdateService.updateSettings(integrationActive);
 		return ResponseEntity.ok().build();
 	}
 }

@@ -48,11 +48,22 @@ public class ActionLogService {
 		logRepository.save(actionLog);
 	}
 
-	List<ActionLog> getActionLogsByObjectId(long objectId) {
-		return logRepository.findByActionObjectIdOrderByTimeGapAsc(objectId);
+	/**
+	 * Returns the logs of the given event
+	 *
+	 * @param eventId id of the event
+	 * @return event logs
+	 */
+	List<ActionLog> getEventActionLogs(long eventId) {
+		return logRepository.findByActionObjectIdAndActionInOrderByTimeGapAsc(eventId, LogAction.EVENT_ACTIONS);
 	}
 
-	public void removeActionLogsByObjectId(long objectId) {
-		logRepository.deleteByActionObjectId(objectId);
+	/**
+	 * Removes the logs of the given event
+	 *
+	 * @param eventId id of the event
+	 */
+	public void removeEventActionLogs(long eventId) {
+		logRepository.deleteByActionObjectIdAndActionIn(eventId, LogAction.EVENT_ACTIONS);
 	}
 }

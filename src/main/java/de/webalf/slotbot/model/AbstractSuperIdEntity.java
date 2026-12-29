@@ -13,7 +13,7 @@ import lombok.experimental.SuperBuilder;
 @Getter
 @RequiredArgsConstructor
 @SuperBuilder
-public abstract class AbstractSuperIdEntity implements HasId {
+public abstract class AbstractSuperIdEntity {
 	@Id
 	@GeneratedValue(strategy = GenerationType.AUTO)
 	@Column(name = "id", nullable = false, unique = true, updatable = false)

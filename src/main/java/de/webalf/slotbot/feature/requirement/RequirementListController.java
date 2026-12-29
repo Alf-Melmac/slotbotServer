@@ -71,6 +71,6 @@ public class RequirementListController {
 	@PreAuthorize("@permissionChecker.hasAdminPermission(#guildId)")
 	public List<ManagedRequirementListDto> getManagedRequirementLists(@PathVariable(value = "guildId") long guildId,
 	                                                                  @PathVariable(value = "userId") long userId) {
-		return ManagedRequirementListAssembler.toDtoList(requirementListService.findAllManaged(guildId), userService.find(userId));
+		return ManagedRequirementListAssembler.toDtoList(requirementListService.findAllManaged(guildId), userService.findExisting(userId));
 	}
 }

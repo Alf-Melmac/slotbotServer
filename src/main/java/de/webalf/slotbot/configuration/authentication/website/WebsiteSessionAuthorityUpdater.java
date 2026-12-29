@@ -77,7 +77,7 @@ public class WebsiteSessionAuthorityUpdater {
 	/**
 	 * Stores a new security context with the current authorities in all the given sessions
 	 *
-	 * @param userId     discord id of user whose roles changed
+	 * @param userId     id of user whose roles changed
 	 * @param sessionIds user's sessions
 	 */
 	@Synchronized // Concurrent role changes must not overwrite newer authorities with an older roles query result

@@ -2,6 +2,7 @@ package de.webalf.slotbot.util;
 
 import de.webalf.slotbot.feature.requirement.model.Requirement;
 import de.webalf.slotbot.model.*;
+import de.webalf.slotbot.model.external.discord.DiscordUser;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -39,47 +40,47 @@ class EventHelperSlotListTest {
 
 	@Test
 	void buildSlotListPrintsUser() {
-		final Event event = Event.builder()
-				.squadList(List.of(Squad.builder()
-						.name("Squad")
-						.slotList(List.of(Slot.builder()
-								.number(1)
-								.name("Slot")
-								.requirements(Collections.emptySet())
-								.user(User.builder().id(1234).build())
-								.build()
-						))
-						.requirements(Collections.emptySet())
-						.build()))
-				.requirements(Collections.emptySet())
-				.build();
+		final Event event = buildEventWithSlottedUser(User.builder().id(1234).discordId(5678L).build(), null);
 
 		final List<String> slotList = sut.buildSlotList(event, 1L, TEST_LOCALE);
 		assertThat(slotList).hasSize(1);
-		assertThat(slotList.getFirst()).isEqualTo("__**" + TITLE + "**__\n\n**Squad**\n1 Slot: <@1234>");
+		assertThat(slotList.getFirst()).isEqualTo("__**" + TITLE + "**__\n\n**Squad**\n1 Slot: <@5678>");
+	}
+
+	@Test
+	void buildSlotListPrintsUserWithoutDiscordId() {
+		final Event event = buildEventWithSlottedUser(User.builder().id(1234).build(), null);
+
+		final List<String> slotList = sut.buildSlotList(event, 1L, TEST_LOCALE);
+		assertThat(slotList).hasSize(1);
+		assertThat(slotList.getFirst()).isEqualTo("__**" + TITLE + "**__\n\n**Squad**\n1 Slot: " + DiscordUser.UNKNOWN_USER_NAME);
 	}
 
 	@Test
 	void buildSlotListPrintsBlockedSlot() {
-		final Event event = Event.builder()
+		final Event event = buildEventWithSlottedUser(User.builder().id(User.DEFAULT_USER_ID).build(), "Replacement");
+
+		final List<String> slotList = sut.buildSlotList(event, 1L, TEST_LOCALE);
+		assertThat(slotList).hasSize(1);
+		assertThat(slotList.getFirst()).isEqualTo("__**" + TITLE + "**__\n\n**Squad**\n1 Slot: *Replacement*");
+	}
+
+	private static Event buildEventWithSlottedUser(User user, String replacementText) {
+		return Event.builder()
 				.squadList(List.of(Squad.builder()
 						.name("Squad")
 						.slotList(List.of(Slot.builder()
 								.number(1)
 								.name("Slot")
 								.requirements(Collections.emptySet())
-								.user(User.builder().id(User.DEFAULT_USER_ID).build())
-								.replacementText("Replacement")
+								.user(user)
+								.replacementText(replacementText)
 								.build()
 						))
 						.requirements(Collections.emptySet())
 						.build()))
 				.requirements(Collections.emptySet())
 				.build();
-
-		final List<String> slotList = sut.buildSlotList(event, 1L, TEST_LOCALE);
-		assertThat(slotList).hasSize(1);
-		assertThat(slotList.getFirst()).isEqualTo("__**" + TITLE + "**__\n\n**Squad**\n1 Slot: *Replacement*");
 	}
 
 	@Test

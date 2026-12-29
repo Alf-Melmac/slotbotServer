@@ -25,7 +25,6 @@ public final class SlotAssembler {
 				.number(slotDto.getNumber())
 				.squad(SquadAssembler.fromDto(slotDto.getSquad()))
 				.reservedFor(GuildAssembler.fromDto(slotDto.getReservedFor()))
-				.user(UserAssembler.fromDto(slotDto.getUser()))
 				.replacementText(slotDto.getReplacementText())
 				.build();
 	}

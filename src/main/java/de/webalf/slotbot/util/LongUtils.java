@@ -11,16 +11,6 @@ import lombok.experimental.UtilityClass;
 @UtilityClass
 public final class LongUtils {
 	/**
-	 * Parse Long that can handle null strings
-	 *
-	 * @param s string to parse
-	 * @return string converted to long or 0 if string was null
-	 */
-	public static long parseLong(String s) {
-		return parseLong(s, 0);
-	}
-
-	/**
 	 * Parse Long that can handle null strings. Returns {@code fallback} if null
 	 *
 	 * @param s        string to parse

@@ -1,10 +1,7 @@
 package de.webalf.slotbot.util.bot;
 
-import lombok.AllArgsConstructor;
-import lombok.Getter;
 import lombok.experimental.UtilityClass;
-
-import java.util.regex.Pattern;
+import net.dv8tion.jda.api.entities.UserSnowflake;
 
 /**
  * @author Alf
@@ -12,45 +9,19 @@ import java.util.regex.Pattern;
  */
 @UtilityClass
 public final class MentionUtils {
-	private static final Pattern SNOWFLAKE = Pattern.compile("^\\d{17,19}$");
-
-	public static boolean isSnowflake(String arg) {
-		return SNOWFLAKE.matcher(arg).matches();
-	}
-
 	/**
 	 * @param channelId to mention
 	 * @return string that is a mention inside discord
 	 */
 	public static String getChannelAsMention(long channelId) {
-		return getAsMention(Long.toString(channelId), MentionType.CHANNEL);
+		return "<#" + channelId + ">";
 	}
 
 	/**
-	 * @param userId to mention
+	 * @param discordUserId to mention
 	 * @return string that is a mention inside discord
 	 */
-	public static String getUserAsMention(long userId) {
-		return getAsMention(Long.toString(userId), MentionType.USER);
-	}
-
-	/**
-	 * Mentions the given {@link MentionType} with the given id in discord
-	 *
-	 * @param id          of the object to mention
-	 * @param mentionType type that should be mentioned
-	 * @return string that mentions inside discord
-	 */
-	private static String getAsMention(String id, MentionType mentionType) {
-		return "<" + mentionType.getMentionPrefix() + id + ">";
-	}
-
-	@Getter
-	@AllArgsConstructor
-	private enum MentionType {
-		CHANNEL("#"),
-		USER("@");
-
-		private final String mentionPrefix;
+	public static String getUserAsMention(long discordUserId) {
+		return UserSnowflake.fromId(discordUserId).getAsMention();
 	}
 }

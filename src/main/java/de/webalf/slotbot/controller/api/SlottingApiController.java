@@ -67,12 +67,12 @@ public class SlottingApiController {
 													}"""),
 											@ExampleObject(name = "Invalid user id - EN", value = """
 													{
-													     "errorMessage": "User id is not a valid discord id",
+													     "errorMessage": "User id is not valid",
 													     "requestedURI": "/backend/slotbot/api/v1/events/1234/slot/1"
 													 }"""),
 											@ExampleObject(name = "Invalid user id - DE", value = """
 													{
-													     "errorMessage": "User id ist keine gültige Discord-ID",
+													     "errorMessage": "User id ist nicht gültig",
 													     "requestedURI": "/backend/slotbot/api/v1/events/1234/slot/1"
 													 }"""),
 											@ExampleObject(name = "Unslot empty slot", value = """
@@ -85,7 +85,7 @@ public class SlottingApiController {
 	@Resource
 	public EventApiIdDto postSlot(@PathVariable(value = "id") long eventId,
 	                              @PathVariable(value = "slotNumber") int slotNumber,
-	                              @RequestBody(required = false) @Schema(format = "discord-snowflake", description = "Slot this user or, if empty, unslot this slot.") String userId) {
+	                              @RequestBody(required = false) @Schema(description = "Slot this user or, if empty, unslot this slot.") String userId) {
 		if (StringUtils.isNotEmpty(userId)) {
 			log.trace("postSlot: {} {} {}", eventId, slotNumber, userId);
 			return EventApiAssembler.toDto(eventApiService.slot(eventId, slotNumber, userId));

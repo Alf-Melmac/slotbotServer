@@ -52,9 +52,9 @@ public class Swap implements DiscordSlashCommand, DiscordButton {
 	public void execute(@NonNull SlashCommandInteractionEvent event, @NonNull DiscordLocaleHelper locale) {
 		log.trace("Slash command: swap");
 
-		final long userId = getUserOption(event, OPTION_SWAP_USER);
+		final long discordUserId = getUserOption(event, OPTION_SWAP_USER);
 
-		final SwapRequestResult swapRequestResult = swapRequestBotService.swapByUsers(event.getChannel().getIdLong(), event.getUser().getIdLong(), userId);
+		final SwapRequestResult swapRequestResult = swapRequestBotService.swapByUsers(event.getChannel().getIdLong(), event.getUser().getIdLong(), discordUserId);
 		switch (swapRequestResult) {
 			case ERROR_OWN_SLOT -> reply(event, locale.t("bot.slash.event.swap.response.ownSlot"));
 			case ERROR_PENDING -> reply(event, locale.t("bot.slash.event.swap.response.pending"));

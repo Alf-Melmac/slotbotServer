@@ -225,14 +225,14 @@ public class EventService {
 	}
 
 	/**
-	 * Returns all ids of the {@link User}s slotted in the event associated with the given channelId.
-	 * {@link User#DEFAULT_USER_ID} is filtered out.
+	 * Returns the discord ids of all {@link User}s slotted in the event associated with the given channelId.
+	 * Users without a discord id, including blocked slots with the {@link User#DEFAULT_USER_ID default user}, are not included.
 	 *
 	 * @param channel to find event for
-	 * @return participant list
+	 * @return discord ids of the participants
 	 */
-	public List<Long> findAllParticipantIds(long channel) {
-		return eventRepository.findAllParticipantIds(channel);
+	public List<Long> findAllParticipantDiscordIds(long channel) {
+		return eventRepository.findAllParticipantDiscordIds(channel);
 	}
 
 	/**
@@ -328,15 +328,14 @@ public class EventService {
 	public void deleteEvent(long eventId) {
 		actionLogService.logAction(LogAction.EVENT_DELETE, eventId, userService.getLoggedIn());
 		eventRepository.deleteById(eventId);
-		actionLogService.removeActionLogsByObjectId(eventId);
+		actionLogService.removeEventActionLogs(eventId);
 	}
 
 	/**
 	 * @see SlotService#getSlottable(Slot, User)
 	 */
-	public Slottable getSlottable(@NonNull Event event, int slotNumber, long userId) {
+	public Slottable getSlottable(@NonNull Event event, int slotNumber, @NonNull User user) {
 		final Slot slot = event.findSlot(slotNumber).orElseThrow(ResourceNotFoundException::new);
-		final User user = userService.find(userId);
 		return slotService.getSlottable(slot, user);
 	}
 
@@ -345,13 +344,12 @@ public class EventService {
 	 *
 	 * @param event      event
 	 * @param slotNumber Slot to slot into
-	 * @param userId     person that should be slotted
+	 * @param user       person that should be slotted
 	 * @return Event in which the person has been slotted
 	 * @throws BusinessRuntimeException if the slot is already occupied
 	 */
-	public Event slot(@NonNull Event event, int slotNumber, long userId) {
+	public Event slot(@NonNull Event event, int slotNumber, @NonNull User user) {
 		final Slot slot = event.findSlot(slotNumber).orElseThrow(ResourceNotFoundException::new);
-		final User user = userService.find(userId);
 		return slot(event, slot, user);
 	}
 
@@ -399,13 +397,12 @@ public class EventService {
 	/**
 	 * Removes the user from its slot in given event.
 	 *
-	 * @param event  event
-	 * @param userId person that should be unslotted
+	 * @param event event
+	 * @param user  person that should be unslotted
 	 * @return Event in which the person has been unslotted
 	 * @throws ResourceNotFoundException if the user is not slotted in the given event
 	 */
-	public Event unslot(@NonNull Event event, long userId) {
-		final User user = userService.find(userId);
+	public Event unslot(@NonNull Event event, @NonNull User user) {
 		final Slot slot = event.findSlotOfUser(user).orElseThrow(ResourceNotFoundException::new);
 		return unslot(event, slot, user);
 	}
@@ -450,13 +447,12 @@ public class EventService {
 	 * Searches for the given channel the matching event and enters the given user for a random empty slot, if available.
 	 *
 	 * @param channel event channel
-	 * @param userId  person that should be slotted
+	 * @param user    person that should be slotted
 	 * @return Event in which the person has been slotted
 	 * @throws SlottableException if no slot is available
 	 */
-	public Event randomSlot(long channel, long userId) {
+	public Event randomSlot(long channel, @NonNull User user) {
 		final Event event = findByChannel(channel);
-		final User user = userService.find(userId);
 
 		final List<Slot> availableSlots = event.getSquadList().stream()
 				.flatMap(squad -> squad.getSlotList().stream()
@@ -526,39 +522,36 @@ public class EventService {
 	 * Processes the user's interest in the (scheduled) event
 	 *
 	 * @param scheduledEventId scheduled event id to find event for
-	 * @param userId           interested user
+	 * @param discordUserId    discord id of the interested user
 	 */
 	@Async
-	public void interested(long scheduledEventId, long userId) {
+	public void interested(long scheduledEventId, long discordUserId) {
 		final Optional<EventDiscordInformation> optionalInformation = eventDiscordInformationService.findByScheduledEvent(scheduledEventId);
 		if (optionalInformation.isEmpty()) { //No event associated with the scheduled event
 			return;
 		}
 		final EventDiscordInformation discordInformation = optionalInformation.get();
-		if (slotService.existsByUserAndEvent(userId, discordInformation.getEvent())) { //They're already slotted
+		if (slotService.existsByDiscordUserAndEvent(discordUserId, discordInformation.getEvent())) { //They're already slotted
 			return;
 		}
-		eventPublisher.publishEvent(new InterestedWithoutSlotEvent(discordInformation, userId));
+		eventPublisher.publishEvent(new InterestedWithoutSlotEvent(discordInformation, discordUserId));
 	}
 
 	/**
 	 * Processes the removed interest of a user in the (scheduled) event
 	 *
 	 * @param scheduledEventId scheduled event id to find event for
-	 * @param userId           no longer interested user
+	 * @param discordUserId    discord id of the no longer interested user
 	 */
 	@Async
-	public void interestRemoved(long scheduledEventId, long userId) {
+	public void interestRemoved(long scheduledEventId, long discordUserId) {
 		final Optional<EventDiscordInformation> optionalInformation = eventDiscordInformationService.findByScheduledEvent(scheduledEventId);
 		if (optionalInformation.isEmpty()) { //No event associated with the scheduled event
 			return;
 		}
 		final Event event = optionalInformation.get().getEvent();
-		final User user = userService.find(userId);
-		final Optional<Slot> slot = event.findSlotOfUser(user);
-		if (slot.isEmpty()) {
-			return;
-		}
-		unslot(event, slot.get(), user);
+		userService.findByDiscordId(discordUserId) //Unknown users aren't slotted
+				.ifPresent(user -> event.findSlotOfUser(user)
+						.ifPresent(slot -> unslot(event, slot, user)));
 	}
 }

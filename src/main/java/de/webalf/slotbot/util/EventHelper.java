@@ -5,6 +5,7 @@ import de.webalf.slotbot.model.Event;
 import de.webalf.slotbot.model.Guild;
 import de.webalf.slotbot.model.Slot;
 import de.webalf.slotbot.model.Squad;
+import de.webalf.slotbot.model.external.discord.DiscordUser;
 import de.webalf.slotbot.util.bot.MentionUtils;
 import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
@@ -224,7 +225,9 @@ public class EventHelper {
 
 		final boolean isBlocked = !isEmpty && slot.getUser().isDefaultUser();
 		if (!isEmpty && !isBlocked) {
-			slotText.append(" ").append(MentionUtils.getUserAsMention(slot.getUser().getId()));
+			final Long discordUserId = slot.getUser().getDiscordId();
+			//TODO Use name of the user model
+			slotText.append(" ").append(discordUserId != null ? MentionUtils.getUserAsMention(discordUserId) : DiscordUser.UNKNOWN_USER_NAME);
 		} else if (isBlocked) {
 			slotText.append(" *").append(slot.getReplacementTextOrDefault()).append("*");
 		}

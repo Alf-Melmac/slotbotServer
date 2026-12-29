@@ -69,14 +69,14 @@ public class SlotService {
 	}
 
 	/**
-	 * Checks if the given user is slotted in the given event.
+	 * Checks if the user linked to the given Discord user is slotted in the given event.
 	 *
-	 * @param userId user to find slot for
-	 * @param event  event in which the user may be slotted
+	 * @param discordUserId discord id of the user to find slot for
+	 * @param event         event in which the user may be slotted
 	 * @return true if slotted, false otherwise
 	 */
-	boolean existsByUserAndEvent(long userId, Event event) {
-		return slotRepository.existsBySquad_EventAndUser_Id(event, userId);
+	boolean existsByDiscordUserAndEvent(long discordUserId, Event event) {
+		return slotRepository.existsBySquad_EventAndUser_DiscordId(event, discordUserId);
 	}
 
 	/**
@@ -272,7 +272,7 @@ public class SlotService {
 	 * @param replacementText to be shown instead the user
 	 */
 	void blockSlot(@NonNull Slot slot, String replacementText) {
-		slot.blockSlot(userService.find(User.DEFAULT_USER_ID), replacementText);
+		slot.blockSlot(userService.getDefaultUser(), replacementText);
 	}
 
 	/**

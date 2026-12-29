@@ -58,20 +58,39 @@ public final class EventCalendarUtil {
 	}
 
 	private static final String ICS_FILE_EXTENSION = ".ics";
+	private static final String GUILD_FILE_PREFIX = "guild-";
 
-	public static String getCalendarName(long id) {
-		return id + ICS_FILE_EXTENSION;
+	/**
+	 * Builds the calendar file name of a user
+	 *
+	 * @param userId id of the user
+	 * @return file name
+	 */
+	public static String getUserCalendarName(long userId) {
+		return userId + ICS_FILE_EXTENSION;
 	}
 
 	/**
-	 * Checks if the given filename is a calendar file name as built by {@link #getCalendarName(long)}
+	 * Builds the calendar file name of a guild
+	 *
+	 * @param guildId id of the guild
+	 * @return file name
+	 */
+	public static String getGuildCalendarName(long guildId) {
+		return GUILD_FILE_PREFIX + guildId + ICS_FILE_EXTENSION;
+	}
+
+	/**
+	 * Checks if the given filename is a calendar file name as built by {@link #getUserCalendarName(long)} or
+	 * {@link #getGuildCalendarName(long)}
 	 */
 	public static boolean isCalendarName(@NonNull String filename) {
 		if (!filename.endsWith(ICS_FILE_EXTENSION)) {
 			return false;
 		}
+		final String id = StringUtils.stripPrefixIfExists(filename.substring(0, filename.length() - ICS_FILE_EXTENSION.length()), GUILD_FILE_PREFIX);
 		try {
-			Long.parseLong(filename.substring(0, filename.length() - ICS_FILE_EXTENSION.length()));
+			Long.parseLong(id);
 			return true;
 		} catch (NumberFormatException _) {
 			return false;

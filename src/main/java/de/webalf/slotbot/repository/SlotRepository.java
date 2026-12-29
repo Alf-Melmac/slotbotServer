@@ -40,5 +40,5 @@ public interface SlotRepository extends SuperIdEntityJpaRepository<Slot> {
 			""")
 	List<Slot> findByUserAndEventAfter(User user, LocalDateTime dateTime);
 
-	boolean existsBySquad_EventAndUser_Id(Event event, long userId);
+	boolean existsBySquad_EventAndUser_DiscordId(Event event, long discordUserId);
 }

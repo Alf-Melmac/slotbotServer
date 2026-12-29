@@ -31,7 +31,7 @@ class FileWebControllerTest {
 	private FileWebController sut;
 
 	@ParameterizedTest
-	@ValueSource(strings = {"42.ics", "-1.ics"})
+	@ValueSource(strings = {"42.ics", "-1.ics", "guild-42.ics", "guild--1.ics"})
 	void getCalendarServesCalendarFileWithoutGuildLookup(String filename) {
 		when(fileService.loadIcsAsResource(filename)).thenReturn(new ByteArrayResource(new byte[0]));
 
@@ -44,11 +44,12 @@ class FileWebControllerTest {
 	@Test
 	void getCalendarResolvesGuildName() {
 		when(guildService.findByName("Foo")).thenReturn(Optional.of(Guild.builder().id(42).build()));
-		when(fileService.loadIcsAsResource("42.ics")).thenReturn(new ByteArrayResource(new byte[0]));
+		when(fileService.loadIcsAsResource("guild-42.ics")).thenReturn(new ByteArrayResource(new byte[0]));
 
 		sut.getCalendar("Foo");
 
-		verify(fileService).loadIcsAsResource("42.ics");
+		verify(fileService).loadIcsAsResource("guild-42.ics");
+		verify(fileService, never()).loadIcsAsResource("42.ics"); // Calendar of the user with the same id
 	}
 
 	@Test

@@ -28,7 +28,7 @@ public class RequirementService {
 	private final RequirementRepository requirementRepository;
 	private final UserService userService;
 
-	public Requirement find(long id) {
+	private Requirement find(long id) {
 		return requirementRepository.findById(id).orElseThrow(ResourceNotFoundException::new);
 	}
 
@@ -41,7 +41,7 @@ public class RequirementService {
 	 *
 	 * @throws ForbiddenException if the requirement is not member assignable
 	 */
-	public void fulfillRequirement(long requirementId) {
+	void fulfillRequirement(long requirementId) {
 		final Requirement requirement = find(requirementId);
 		if (!requirement.isMemberAssignable()) {
 			throw new ForbiddenException("Requirement is not member assignable");
@@ -57,9 +57,19 @@ public class RequirementService {
 	 * @param userId        to fulfill requirement for
 	 * @param fulfilled     new requirement fulfillment state
 	 */
-	public void fulfillRequirement(long requirementId, long userId, boolean fulfilled) {
+	void fulfillRequirement(long requirementId, long userId, boolean fulfilled) {
+		fulfillRequirement(requirementId, userService.findExisting(userId), fulfilled);
+	}
+
+	/**
+	 * Fulfills the given requirement for the given user if fulfilled is true, removes it otherwise
+	 *
+	 * @param requirementId to fulfill
+	 * @param user          to fulfill requirement for
+	 * @param fulfilled     new requirement fulfillment state
+	 */
+	public void fulfillRequirement(long requirementId, @NonNull User user, boolean fulfilled) {
 		final Requirement requirement = find(requirementId);
-		final User user = userService.findExisting(userId);
 		if (fulfilled) {
 			user.addFulfilledRequirement(requirement);
 		} else {

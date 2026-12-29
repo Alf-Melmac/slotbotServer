@@ -3,6 +3,7 @@ package de.webalf.slotbot.service.bot;
 import de.webalf.slotbot.model.Guild;
 import de.webalf.slotbot.service.GuildService;
 import de.webalf.slotbot.service.GuildUsersService;
+import de.webalf.slotbot.service.UserService;
 import de.webalf.slotbot.service.integration.GuildDiscordService;
 import de.webalf.slotbot.util.bot.DiscordRoleUtils;
 import lombok.RequiredArgsConstructor;
@@ -30,6 +31,7 @@ public class GuildMemberService {
 	private final GuildService guildService;
 	private final GuildDiscordService guildDiscordService;
 	private final GuildUsersService guildUsersService;
+	private final UserService userService;
 
 	@Async
 	public void sync(long guildId) {
@@ -55,14 +57,14 @@ public class GuildMemberService {
 				.onSuccess(members -> {
 					Collection<Member> membersToProcess = members;
 					if (adminRole == null) { //If there is no admin role, skip admins from processing
-						final Set<Long> admins = guildUsersService.findByGuildAndAdmin(guild);
+						final Set<Long> admins = guildUsersService.findAdminDiscordUserIds(guild);
 						membersToProcess = members.stream()
 								.filter(member -> !admins.contains(member.getIdLong()))
 								.collect(Collectors.toUnmodifiableSet());
 					}
 					final Set<Long> updatedMembers = membersToProcess.stream()
 							.map(member -> {
-								guildUsersService.onRolesChanged(discordGuildId, member.getIdLong(), DiscordRoleUtils.getRoleIds(member.getRoles()));
+								guildUsersService.onRolesChanged(guild, userService.findOrCreateByDiscordId(member.getIdLong()), DiscordRoleUtils.getRoleIds(member.getRoles()));
 								return member.getIdLong();
 							})
 							.collect(Collectors.toUnmodifiableSet());

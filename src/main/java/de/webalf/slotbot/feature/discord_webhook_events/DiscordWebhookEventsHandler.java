@@ -4,6 +4,7 @@ import de.webalf.slotbot.model.Guild;
 import de.webalf.slotbot.model.external.discord.DiscordGuild;
 import de.webalf.slotbot.service.GuildService;
 import de.webalf.slotbot.service.GuildUsersService;
+import de.webalf.slotbot.service.UserService;
 import de.webalf.slotbot.util.permissions.Role;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -27,6 +28,7 @@ public class DiscordWebhookEventsHandler {
 			.build();
 	private final GuildUsersService guildUsersService;
 	private final GuildService guildService;
+	private final UserService userService;
 
 	@Async
 	void handle(String body) throws JacksonException {
@@ -51,7 +53,7 @@ public class DiscordWebhookEventsHandler {
 				return;
 			}
 			final Guild guild = guildService.findOrCreateByDiscordId(discordGuild.id(), discordGuild.name());
-			guildUsersService.add(guild, data.user().id(), Role.ADMINISTRATOR);
+			guildUsersService.add(guild, userService.findOrCreateByDiscordId(data.user().id()), Role.ADMINISTRATOR);
 		}
 	}
 }

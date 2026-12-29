@@ -19,13 +19,16 @@ import org.springframework.transaction.annotation.Transactional;
 public class SwapRequestBotService {
 	private final SwapRequestService swapRequestService;
 	private final EventBotService eventBotService;
+	private final UserBotService userBotService;
 
 	private SwapRequest findById(long swapRequestId) {
 		return swapRequestService.findById(swapRequestId);
 	}
 
-	public SwapRequestResult swapByUsers(long channel, long requesterId, long foreignId) {
-		return swapRequestService.swapByUsers(eventBotService.findByChannelOrThrow(channel), requesterId, foreignId);
+	public SwapRequestResult swapByUsers(long channel, long requesterDiscordId, long foreignDiscordId) {
+		return swapRequestService.swapByUsers(eventBotService.findByChannelOrThrow(channel),
+				userBotService.findOrCreate(requesterDiscordId),
+				userBotService.findOrCreate(foreignDiscordId));
 	}
 
 	public void accept(long swapRequestId) {

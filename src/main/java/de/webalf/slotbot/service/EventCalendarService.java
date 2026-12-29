@@ -52,7 +52,7 @@ public class EventCalendarService {
 		log.trace("Building calendar for guild {} [{}]", guild.getGroupIdentifier(), guild.getId());
 		//This may be moved to the guild entity once shared events are persistently matched to foreign guilds
 		final List<Event> events = eventService.findAllPublicByGuild(guild);
-		buildAndWrite(events, guild.getId());
+		buildAndWrite(events, EventCalendarUtil.getGuildCalendarName(guild.getId()));
 	}
 
 	@EventListener
@@ -77,12 +77,13 @@ public class EventCalendarService {
 		if (user.isDefaultUser()) {
 			return;
 		}
+		final String calendarName = EventCalendarUtil.getUserCalendarName(user.getId());
 		if (!user.isExternalCalendarIntegrationActive()) {
-			deleteCalendar(user.getId());
+			deleteCalendar(calendarName);
 			return;
 		}
 		log.trace("Building calendar for user {}", user.getId());
-		buildAndWrite(eventService.findEventsOfUser(user), user.getId());
+		buildAndWrite(eventService.findEventsOfUser(user), calendarName);
 	}
 
 	/**
@@ -99,15 +100,21 @@ public class EventCalendarService {
 				.forEach(this::rebuildCalendar);
 	}
 
-	private void buildAndWrite(@NonNull List<Event> events, long id) {
+	/**
+	 * Writes a calendar with the given events. Without events any existing calendar gets deleted
+	 *
+	 * @param events       to write
+	 * @param calendarName file name of the calendar
+	 */
+	private void buildAndWrite(@NonNull List<Event> events, @NotBlank String calendarName) {
 		if (events.isEmpty()) {
-			deleteCalendar(id);
+			deleteCalendar(calendarName);
 			return;
 		}
 
-		log.debug("Building calendar for {}", id);
+		log.debug("Building calendar {}", calendarName);
 		final Calendar calendar = EventCalendarUtil.buildEventCalendar(events);
-		writeCalendar(calendar, getCalendarPath(id));
+		writeCalendar(calendar, getCalendarPath(calendarName));
 		log.trace("Calendar write finished. {} events written", events.size());
 	}
 
@@ -129,23 +136,23 @@ public class EventCalendarService {
 	}
 
 	/**
-	 * Deletes the calendar for the given id
+	 * Deletes the calendar with the given file name
 	 *
-	 * @param id to delete calendar for. Can be a user or a guild
+	 * @param calendarName file name of the calendar to delete
 	 */
-	private void deleteCalendar(long id) {
+	private void deleteCalendar(@NotBlank String calendarName) {
 		try {
-			log.trace("Deleting calendar {}", id);
-			final boolean deleted = Files.deleteIfExists(Path.of(getCalendarPath(id)));
+			log.trace("Deleting calendar {}", calendarName);
+			final boolean deleted = Files.deleteIfExists(Path.of(getCalendarPath(calendarName)));
 			if (deleted && log.isDebugEnabled()) {
-				log.debug("Deleted calendar of {}", id);
+				log.debug("Deleted calendar {}", calendarName);
 			}
 		} catch (IOException e) {
-			log.error("Failed to delete calendar of {}", id, e);
+			log.error("Failed to delete calendar {}", calendarName, e);
 		}
 	}
 
-	private String getCalendarPath(long id) {
-		return storageProperties.getCalendarOutput() + "/" + EventCalendarUtil.getCalendarName(id);
+	private String getCalendarPath(@NotBlank String calendarName) {
+		return storageProperties.getCalendarOutput() + "/" + calendarName;
 	}
 }

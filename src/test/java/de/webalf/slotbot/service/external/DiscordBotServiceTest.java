@@ -4,6 +4,7 @@ import de.webalf.slotbot.model.external.discord.DiscordUser;
 import de.webalf.slotbot.service.bot.BotService;
 import net.dv8tion.jda.api.JDA;
 import net.dv8tion.jda.api.entities.User;
+import net.dv8tion.jda.api.requests.restaction.CacheRestAction;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -23,12 +24,17 @@ import static org.mockito.Mockito.*;
 @ExtendWith(MockitoExtension.class)
 class DiscordBotServiceTest {
 	private static final long USER_ID = 42L;
+	private static final long GUILD_ID = 21L;
 	private static final String USER_NAME = "user";
 
 	@Mock
 	private BotService botService;
 	@Mock
 	private JDA jda;
+	@Mock
+	private DiscordBotService self;
+	@Mock
+	private CacheRestAction<User> retrieveUserAction;
 
 	private CacheManager cacheManager;
 	private DiscordBotService sut;
@@ -36,7 +42,39 @@ class DiscordBotServiceTest {
 	@BeforeEach
 	void setUp() {
 		cacheManager = new ConcurrentMapCacheManager();
-		sut = new DiscordBotService(botService, null, cacheManager);
+		sut = new DiscordBotService(botService, self, cacheManager);
+	}
+
+	@Test
+	void getUserRetrievesByDiscordId() {
+		when(botService.getJda()).thenReturn(jda);
+		final User jdaUser = mock(User.class);
+		when(jdaUser.getIdLong()).thenReturn(USER_ID);
+		when(jdaUser.getName()).thenReturn(USER_NAME);
+		when(jda.retrieveUserById(USER_ID)).thenReturn(retrieveUserAction);
+		when(retrieveUserAction.complete()).thenReturn(jdaUser);
+
+		assertThat(sut.getUser(USER_ID))
+				.extracting(DiscordUser::id, DiscordUser::username)
+				.containsExactly(USER_ID, USER_NAME);
+	}
+
+	@Test
+	void getUserWithoutDiscordId() {
+		assertThat(sut.getUser(null)).isNull();
+		verifyNoInteractions(botService);
+	}
+
+	@Test
+	void getGuildMemberWithoutDiscordId() {
+		assertThat(sut.getGuildMember(null, GUILD_ID)).isNull();
+		verifyNoInteractions(botService);
+	}
+
+	@Test
+	void getNameWithoutDiscordId() {
+		assertThat(sut.getName(null, GUILD_ID)).isEqualTo(DiscordUser.UNKNOWN_USER_NAME);
+		verify(self).getGuildMember(null, GUILD_ID);
 	}
 
 	@Test

@@ -140,11 +140,21 @@ public class GuildService {
 	 * Returns the guild associated with the given id
 	 *
 	 * @param id to find guild for
+	 * @return guild found by id or empty optional
+	 */
+	public Optional<Guild> find(long id) {
+		return guildRepository.findById(id);
+	}
+
+	/**
+	 * Returns the guild associated with the given id
+	 *
+	 * @param id to find guild for
 	 * @return Guild found by id
 	 * @throws ResourceNotFoundException if no guild with this id could be found
 	 */
 	public Guild findExisting(long id) {
-		return guildRepository.findById(id).orElseThrow(ResourceNotFoundException::new);
+		return find(id).orElseThrow(ResourceNotFoundException::new);
 	}
 
 	public Optional<Guild> findByName(String name) {

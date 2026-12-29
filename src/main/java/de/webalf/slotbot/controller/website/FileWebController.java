@@ -18,7 +18,7 @@ import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.concurrent.TimeUnit;
 
-import static de.webalf.slotbot.util.EventCalendarUtil.getCalendarName;
+import static de.webalf.slotbot.util.EventCalendarUtil.getGuildCalendarName;
 import static de.webalf.slotbot.util.EventCalendarUtil.isCalendarName;
 
 /**
@@ -46,7 +46,7 @@ public class FileWebController {
 	@GetMapping("/calendar/{filename:.+}")
 	public ResponseEntity<Resource> getCalendar(@PathVariable String filename) {
 		final String calendarName = isCalendarName(filename) ? filename : guildService.findByName(filename)
-				.map(guild -> getCalendarName(guild.getId()))
+				.map(guild -> getGuildCalendarName(guild.getId()))
 				.orElse(filename);
 
 		final Resource file = fileService.loadIcsAsResource(calendarName);

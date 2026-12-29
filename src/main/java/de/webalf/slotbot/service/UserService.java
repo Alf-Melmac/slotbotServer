@@ -1,18 +1,14 @@
 package de.webalf.slotbot.service;
 
-import de.webalf.slotbot.assembler.UserAssembler;
 import de.webalf.slotbot.exception.ResourceNotFoundException;
-import de.webalf.slotbot.model.Guild;
 import de.webalf.slotbot.model.User;
-import de.webalf.slotbot.model.dtos.website.UserNameDto;
 import de.webalf.slotbot.repository.UserRepository;
-import de.webalf.slotbot.service.external.DiscordBotService;
 import de.webalf.slotbot.util.permissions.PermissionHelper;
-import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.util.ReflectionUtils;
+
+import java.util.Optional;
 
 import static de.webalf.slotbot.util.permissions.PermissionHelper.getPotentiallyLoggedInUserId;
 
@@ -25,14 +21,47 @@ import static de.webalf.slotbot.util.permissions.PermissionHelper.getPotentially
 @RequiredArgsConstructor
 public class UserService {
 	private final UserRepository userRepository;
-	private final DiscordBotService discordBotService;
-	private final UserServiceImpl userServiceImpl;
 
 	/**
-	 * @see UserServiceImpl#find(long)
+	 * Returns the user linked to the given Discord user
+	 *
+	 * @param discordId Discord snowflake of the user
+	 * @return user linked to the given Discord user or empty optional
 	 */
-	public User find(long id) {
-		return userServiceImpl.find(id);
+	public Optional<User> findByDiscordId(long discordId) {
+		return userRepository.findByDiscordId(discordId);
+	}
+
+	/**
+	 * Finds the user linked to the given Discord user, or creates a new one if none is linked yet
+	 *
+	 * @param discordId Discord snowflake of the user
+	 * @return found or newly created user
+	 */
+	public User findOrCreateByDiscordId(long discordId) {
+		return findByDiscordId(discordId)
+				.orElseGet(() -> userRepository.save(User.builder().discordId(discordId).build()));
+	}
+
+	/**
+	 * Returns the user linked to the given Discord user
+	 *
+	 * @param discordId Discord snowflake of the user
+	 * @return user linked to the given Discord user
+	 * @throws ResourceNotFoundException if no user is linked to this Discord user
+	 */
+	public User findExistingByDiscordId(long discordId) {
+		return findByDiscordId(discordId).orElseThrow(ResourceNotFoundException::new);
+	}
+
+	/**
+	 * Returns the user associated with the given userId
+	 *
+	 * @param id to find user for
+	 * @return user found by id or empty optional
+	 */
+	public Optional<User> find(long id) {
+		return userRepository.findById(id);
 	}
 
 	/**
@@ -43,12 +72,13 @@ public class UserService {
 	 * @throws ResourceNotFoundException if no user with this userId could be found
 	 */
 	public User findExisting(long id) {
-		return userRepository.findById(id).orElseThrow(ResourceNotFoundException::new);
+		return find(id).orElseThrow(ResourceNotFoundException::new);
 	}
 
 	/**
 	 * Return the currently {@link PermissionHelper#getPotentiallyLoggedInUserId() logged in user}
 	 *
+	 * @throws IllegalStateException if no one is logged in
 	 * @see #getPotentialLoggedIn()
 	 */
 	public User getLoggedIn() {
@@ -72,21 +102,15 @@ public class UserService {
 		return findExisting(loggedInUserId);
 	}
 
+	/**
+	 * Returns the user that marks blocked slots. Creates it if it doesn't exist yet
+	 *
+	 * @return user with the {@link User#DEFAULT_USER_ID}
+	 */
 	public User getDefaultUser() {
-		return find(User.DEFAULT_USER_ID);
-	}
-
-	public UserNameDto toUserNameDto(User user, @NonNull Guild guild) {
-		if (user == null || user.isDefaultUser()) {
-			return null;
-		}
-
-		return toUserNameDto(user, discordBotService.getName(user.getId(), guild.getDiscordId()));
-	}
-
-	private UserNameDto toUserNameDto(@NonNull User user, String name) {
-		final UserNameDto userNameDto = UserNameDto.builder().name(name).build();
-		ReflectionUtils.shallowCopyFieldState(UserAssembler.toDto(user), userNameDto);
-		return userNameDto;
+		return find(User.DEFAULT_USER_ID).orElseGet(() -> {
+			userRepository.insertDefaultUser();
+			return findExisting(User.DEFAULT_USER_ID);
+		});
 	}
 }

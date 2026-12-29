@@ -91,10 +91,10 @@ public interface EventRepository extends SuperIdEntityJpaRepository<Event> {
 	List<Event> findAllByDateTimeIsAfterAndNotScheduledAndNotOwnerGuildAndForGuild(@Param("dateTime") LocalDateTime dateTime, @Param("guild") Guild guild, Pageable pageable);
 
 	@Query("""
-			SELECT s.user.id FROM Slot s INNER JOIN s.squad.event.discordInformation discordInformation
-			WHERE discordInformation.channel = :channel AND s.user.id <> de.webalf.slotbot.model.User.DEFAULT_USER_ID
+			SELECT s.user.discordId FROM Slot s INNER JOIN s.squad.event.discordInformation discordInformation
+			WHERE discordInformation.channel = :channel AND s.user.discordId IS NOT NULL
 			""")
-	List<Long> findAllParticipantIds(@Param("channel") long channel);
+	List<Long> findAllParticipantDiscordIds(@Param("channel") long channel);
 
 	Optional<Event> findFirstByOwnerGuildAndSquadListSlotListUserOrderByDateTimeDesc(Guild ownerGuild, User user);
 

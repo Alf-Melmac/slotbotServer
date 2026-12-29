@@ -16,8 +16,9 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class RequirementBotService {
 	private final RequirementService requirementService;
+	private final UserBotService userBotService;
 
-	public void fulfillRequirement(long requirementId, long userId) {
-		requirementService.fulfillRequirement(requirementId, userId, true);
+	public void fulfillRequirement(long requirementId, long discordUserId) {
+		requirementService.fulfillRequirement(requirementId, userBotService.findOrCreate(discordUserId), true);
 	}
 }

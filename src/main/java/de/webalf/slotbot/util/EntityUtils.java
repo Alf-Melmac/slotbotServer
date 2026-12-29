@@ -1,6 +1,6 @@
 package de.webalf.slotbot.util;
 
-import de.webalf.slotbot.model.HasId;
+import de.webalf.slotbot.model.AbstractSuperIdEntity;
 import lombok.experimental.UtilityClass;
 
 /**
@@ -13,10 +13,9 @@ public class EntityUtils {
 	 * Returns the id of the given entity as string if it is not null, otherwise null
 	 *
 	 * @param entity to get id from
-	 * @param <T>    type of entity
 	 * @return id of entity or null
 	 */
-	public static <T extends HasId> String getIdStringIfPresent(T entity) {
+	public static String getIdStringIfPresent(AbstractSuperIdEntity entity) {
 		if (entity == null) {
 			return null;
 		}

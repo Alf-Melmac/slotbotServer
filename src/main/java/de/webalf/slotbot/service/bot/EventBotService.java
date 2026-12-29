@@ -30,6 +30,7 @@ import static net.dv8tion.jda.api.components.selections.SelectMenu.OPTIONS_MAX_A
 @RequiredArgsConstructor
 public class EventBotService {
 	private final EventService eventService;
+	private final UserBotService userBotService;
 	private final GuildBotService guildBotService;
 	private final EventDiscordInformationBotService eventDiscordInformationBotService;
 	private final ApplicationEventPublisher eventPublisher;
@@ -80,8 +81,8 @@ public class EventBotService {
 						.build()));
 	}
 
-	public Slottable getSlottable(long channel, int slotNumber, long userId) {
-		final Slottable slottable = eventService.getSlottable(findByChannelOrThrow(channel), slotNumber, userId);
+	public Slottable getSlottable(long channel, int slotNumber, long discordUserId) {
+		final Slottable slottable = eventService.getSlottable(findByChannelOrThrow(channel), slotNumber, userBotService.findOrCreate(discordUserId));
 		//Manually initialize requirement lists for later usage outside the transaction.
 		for (Requirement requirement : slottable.requirementsNotMet()) {
 			Hibernate.initialize(requirement.getRequirementList());
@@ -89,24 +90,24 @@ public class EventBotService {
 		return slottable;
 	}
 
-	public void slot(long channel, int slotNumber, long userId) {
-		eventService.slot(findByChannelOrThrow(channel), slotNumber, userId);
+	public void slot(long channel, int slotNumber, long discordUserId) {
+		eventService.slot(findByChannelOrThrow(channel), slotNumber, userBotService.findOrCreate(discordUserId));
 	}
 
 	public void blockSlot(long channel, int slotNumber, String replacementText) {
 		eventService.blockSlot(findByChannelOrThrow(channel), slotNumber, replacementText);
 	}
 
-	public void unslot(long channel, long userId) {
-		eventService.unslot(findByChannelOrThrow(channel), userId);
+	public void unslot(long channel, long discordUserId) {
+		eventService.unslot(findByChannelOrThrow(channel), userBotService.find(discordUserId)); //Unknown users aren't slotted
 	}
 
 	public void unslot(long channel, int slotNumber) {
 		eventService.unslot(findByChannelOrThrow(channel), slotNumber);
 	}
 
-	public void randomSlot(long channel, long userId) {
-		eventService.randomSlot(channel, userId);
+	public void randomSlot(long channel, long discordUserId) {
+		eventService.randomSlot(channel, userBotService.findOrCreate(discordUserId));
 	}
 
 	public void addSlot(long channel, int squadNumber, Integer slotNumber, String slotName) {
@@ -125,15 +126,15 @@ public class EventBotService {
 		eventService.renameSlot(findByChannelOrThrow(channel), slotNumber, slotName);
 	}
 
-	public List<Long> findAllParticipants(long channel) {
-		return eventService.findAllParticipantIds(channel);
+	public List<Long> findAllParticipantDiscordIds(long channel) {
+		return eventService.findAllParticipantDiscordIds(channel);
 	}
 
-	public void interested(long scheduledEventId, long userId) {
-		eventService.interested(scheduledEventId, userId);
+	public void interested(long scheduledEventId, long discordUserId) {
+		eventService.interested(scheduledEventId, discordUserId);
 	}
 
-	public void interestRemoved(long scheduledEventId, long userId) {
-		eventService.interestRemoved(scheduledEventId, userId);
+	public void interestRemoved(long scheduledEventId, long discordUserId) {
+		eventService.interestRemoved(scheduledEventId, discordUserId);
 	}
 }

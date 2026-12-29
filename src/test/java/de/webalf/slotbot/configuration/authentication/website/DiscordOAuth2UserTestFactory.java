@@ -22,6 +22,13 @@ public final class DiscordOAuth2UserTestFactory {
 	 * Creates a user with the given name and authorities
 	 */
 	public static DiscordOAuthUser createWithName(long id, String name, String... authorities) {
-		return new DiscordOAuthUser(id, AuthorityUtils.createAuthorityList(authorities), Map.of(DiscordOAuthUser.ID_ATTRIBUTE_KEY, Long.toString(id), DiscordOAuthUser.NAME_ATTRIBUTE_KEY, name));
+		return new DiscordOAuthUser(id, AuthorityUtils.createAuthorityList(authorities), Map.of(DiscordOAuthUser.ID_ATTRIBUTE_KEY, Long.toString(discordIdOf(id)), DiscordOAuthUser.NAME_ATTRIBUTE_KEY, name));
+	}
+
+	/**
+	 * Returns the discord id the users created by this factory get for the given user id. Always different
+	 */
+	public static long discordIdOf(long id) {
+		return id + 100_000_000L;
 	}
 }

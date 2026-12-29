@@ -1,10 +1,12 @@
 package de.webalf.slotbot.feature.action_log;
 
 import de.webalf.slotbot.feature.action_log.model.ActionLog;
+import de.webalf.slotbot.feature.action_log.model.LogAction;
 import de.webalf.slotbot.repository.SuperIdEntityJpaRepository;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
+import java.util.Set;
 
 /**
  * @author Alf
@@ -12,7 +14,7 @@ import java.util.List;
  */
 @Repository
 public interface ActionLogRepository extends SuperIdEntityJpaRepository<ActionLog> {
-	List<ActionLog> findByActionObjectIdOrderByTimeGapAsc(long actionObjectId);
+	List<ActionLog> findByActionObjectIdAndActionInOrderByTimeGapAsc(long actionObjectId, Set<LogAction> actions);
 
-	void deleteByActionObjectId(long actionObjectId);
+	void deleteByActionObjectIdAndActionIn(long actionObjectId, Set<LogAction> actions);
 }

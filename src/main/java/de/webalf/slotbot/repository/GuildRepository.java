@@ -13,9 +13,7 @@ import java.util.Optional;
  * @author Alf
  * @since 04.01.2022
  */
-public interface GuildRepository extends SuperIdEntityJpaRepository<Guild> {
-	Optional<Guild> findByDiscordId(long discordId);
-
+public interface GuildRepository extends DiscordLinkableJpaRepository<Guild> {
 	Optional<Guild> findByGroupIdentifier(String name);
 
 	List<Guild> findAllByOrderByGroupIdentifier();

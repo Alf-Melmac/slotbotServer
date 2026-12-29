@@ -44,7 +44,7 @@ public class GuildUsersService {
 	private final ApplicationEventPublisher eventPublisher;
 	private final BanService banService;
 
-	public Page<GuildUser> findGuildUsers(Guild guild, Pageable pageable) {
+	public Page<GuildUser> findGuildUsers(@NonNull Guild guild, Pageable pageable) {
 		return guildUsersRepository.findByGuild(guild, pageable);
 	}
 
@@ -53,43 +53,37 @@ public class GuildUsersService {
 	}
 
 	/**
-	 * Finds all user IDs with admin role in the given guild
+	 * Finds the discord ids of all users with admin role in the given guild
 	 *
 	 * @param guild to find admins in
-	 * @return user ids with admin role
+	 * @return discord user ids with admin role. Admins without a discord id are not included
 	 */
-	public Set<Long> findByGuildAndAdmin(@NonNull Guild guild) {
-		return guildUsersRepository.findByGuildAndRole(guild, Role.ADMINISTRATOR);
+	public Set<Long> findAdminDiscordUserIds(@NonNull Guild guild) {
+		return guildUsersRepository.findDiscordUserIdsByGuildAndRole(guild, Role.ADMINISTRATOR);
 	}
 
-	public GuildUser add(long discordGuildId, long userId) {
-		return add(guildService.findExistingByDiscordId(discordGuildId), userId, null);
-	}
-
-	public GuildUser add(@NonNull Guild guild, long userId, Role role) {
-		final User user = userService.find(userId);
+	public GuildUser add(@NonNull Guild guild, @NonNull User user, Role role) {
 		if (banService.isBanned(user, guild)) {
 			throw BusinessRuntimeException.builder()
 					.title("Um dieses Mitglied der Community hinzufügen zu können, muss erst der Ban aufgehoben werden.")
 					.build();
 		}
 
-		log.trace("Adding user {} to guild {} with role {}", userId, guild.getId(), role);
+		log.trace("Adding user {} to guild {} with role {}", user.getId(), guild.getId(), role);
 		return guildUsersRepository.findByGuildAndUser(guild, user)
 				.orElseGet(() -> create(guild, user, role));
 	}
 
 	/**
-	 * Creates a new guild with the given user as its administrator
+	 * Creates a new guild with the logged-in user as its administrator
 	 *
 	 * @param groupIdentifier of the new guild
-	 * @param userId          user to become administrator
 	 * @return created guild
 	 * @see GuildService#create(String)
 	 */
-	public Guild createGuildWithAdmin(@NonNull String groupIdentifier, long userId) {
+	public Guild createGuildWithAdmin(@NonNull String groupIdentifier) {
 		final Guild guild = guildService.create(groupIdentifier);
-		add(guild, userId, Role.ADMINISTRATOR);
+		add(guild, userService.getLoggedIn(), Role.ADMINISTRATOR);
 		return guild;
 	}
 
@@ -118,24 +112,30 @@ public class GuildUsersService {
 				});
 	}
 
+	/**
+	 * Removes the user from the guild, if the user is known and a member of it
+	 *
+	 * @param discordGuildId discord id of the guild
+	 * @param discordUserId  discord id of the user
+	 */
 	@Async
-	public void removeOptional(long discordGuildId, long userId) {
+	public void removeOptional(long discordGuildId, long discordUserId) {
 		final Guild guild = guildService.findExistingByDiscordId(discordGuildId);
-		guildUsersRepository.deleteById_GuildIdAndId_UserId(guild.getId(), userId)
+		guildUsersRepository.deleteById_GuildIdAndUser_DiscordId(guild.getId(), discordUserId)
 				.forEach(guildUser -> eventPublisher.publishEvent(new GuildUserDeleteEvent(guildUser)));
 	}
 
 	/**
-	 * Removes all users except the given ones from the given guild
+	 * Removes all users except the given ones from the given guild. Users without a discord id are not removed
 	 *
-	 * @param guild      to remove users from
-	 * @param userIds    to keep
-	 * @param keepAdmins if true, users with admin role will not be removed
+	 * @param guild          to remove users from
+	 * @param discordUserIds discord ids of the users to keep
+	 * @param keepAdmins     if true, users with admin role will not be removed
 	 */
-	public void removeExcept(@NonNull Guild guild, Set<Long> userIds, boolean keepAdmins) {
+	public void removeExcept(@NonNull Guild guild, Set<Long> discordUserIds, boolean keepAdmins) {
 		final List<GuildUser> removed = keepAdmins
-				? guildUsersRepository.deleteByGuildAndId_UserIdNotInAndRoleNot(guild, userIds, Role.ADMINISTRATOR)
-				: guildUsersRepository.deleteByGuildAndId_UserIdNotIn(guild, userIds);
+				? guildUsersRepository.deleteByGuildAndUser_DiscordIdNotNullAndUser_DiscordIdNotInAndRoleNot(guild, discordUserIds, Role.ADMINISTRATOR)
+				: guildUsersRepository.deleteByGuildAndUser_DiscordIdNotNullAndUser_DiscordIdNotIn(guild, discordUserIds);
 		removed.forEach(guildUser -> eventPublisher.publishEvent(new GuildUserDeleteEvent(guildUser)));
 	}
 
@@ -149,7 +149,7 @@ public class GuildUsersService {
 	 */
 	public void setRole(long guildId, long userId, Role role) {
 		final Guild guild = guildService.findExisting(guildId);
-		final User user = userService.find(userId);
+		final User user = userService.findExisting(userId);
 		setRole(guild, user, role);
 	}
 
@@ -179,16 +179,13 @@ public class GuildUsersService {
 	/**
 	 * Processes changes in the roles of the given user in the given guild.
 	 *
-	 * @param discordGuildId guild the roles changed in
-	 * @param userId         user whose roles changed
-	 * @param memberRoles    new set of roles of the user
+	 * @param guild       guild the roles changed in
+	 * @param user        user whose roles changed
+	 * @param memberRoles new set of discord role ids of the user
 	 */
-	public void onRolesChanged(long discordGuildId, long userId, Set<Long> memberRoles) {
-		final Guild guild = guildService.findExistingByDiscordId(discordGuildId);
-		final User user = userService.find(userId);
-
+	public void onRolesChanged(@NonNull Guild guild, @NonNull User user, Set<Long> memberRoles) {
 		if (banService.isBanned(user, guild)) {
-			log.trace("Skipping role change because user {} is banned in guild {}", userId, guild.getId());
+			log.trace("Skipping role change because user {} is banned in guild {}", user.getId(), guild.getId());
 			return;
 		}
 
@@ -198,7 +195,7 @@ public class GuildUsersService {
 			remove(guild, user);
 			return;
 		}
-		setRole(guild, userService.find(userId), newRole);
+		setRole(guild, user, newRole);
 	}
 
 	/**
